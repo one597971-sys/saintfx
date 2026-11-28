@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 270 52" role="img" aria-label="SAINT FX">
+  <title>SAINT FX</title>
+  <rect x="-4" width="270" height="52" fill="#0b1220"/>
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 14C20 6 4 6 4 16C4 25 24 22 24 34C24 44 6 44 2 36"/>
+    <path transform="translate(32 0)" d="M2 44L14 8L26 44M7 32H21"/>
+    <path transform="translate(146 0)" d="M2 8H26M14 8V44"/>
+    <path transform="translate(188 0)" d="M4 44V8H24M4 26H20"/>
+    <path transform="translate(216 0)" d="M2 8L26 44M26 8L2 44"/>
+  </g>
+  <g transform="translate(62 0)">
+    <line x1="12" y1="3" x2="12" y2="49" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="6" y="13" width="12" height="27" rx="2.5" fill="#16a34a"/>
+  </g>
+  <g transform="translate(94 0)">
+    <line x1="7" y1="14" x2="39" y2="38" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="7" y1="3" x2="7" y2="49" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="1" y="13" width="12" height="28" rx="2.5" fill="#ef4444"/>
+    <line x1="39" y1="3" x2="39" y2="49" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="33" y="9" width="12" height="29" rx="2.5" fill="#16a34a"/>
+  </g>
+</svg>

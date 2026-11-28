@@ -46,6 +46,14 @@
         max-width: 220px;
     }
 
+    // SAINT FX wordmark (SVG) replaces the plain-text name.
+    &__logo-text--wordmark {
+        display: flex;
+        align-items: center;
+        overflow: visible;
+        max-width: none;
+    }
+
     // On mobile the mark sits next to the hamburger and the account section, so
     // tighten the padding and show the logo only — the app name is desktop-only
     // here to avoid crowding. (The mobile drawer header still shows the name.)

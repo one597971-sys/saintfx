@@ -13,6 +13,7 @@ import {
     subscribePreviewShowAppName,
 } from '@/utils/live-branding-store';
 import { isPreviewMode } from '@/utils/is-preview-mode';
+import { isSaintFxName, Wordmark } from './Wordmark';
 import { getAppName, getLogoCandidates, getShowAppName } from '../../../utils/branding';
 
 type TLogoMarkProps = {
@@ -67,7 +68,14 @@ export const LogoMark = ({ height = 32 }: TLogoMarkProps) => {
                     {badgeLetter}
                 </span>
             )}
-            {showName && <span className='app-header__logo-text'>{appName}</span>}
+            {showName &&
+                (isSaintFxName(appName) ? (
+                    <span className='app-header__logo-text app-header__logo-text--wordmark' title='SAINT FX'>
+                        <Wordmark height={Math.max(22, Math.round(height * 0.8))} />
+                    </span>
+                ) : (
+                    <span className='app-header__logo-text'>{appName}</span>
+                ))}
         </span>
     );
 };

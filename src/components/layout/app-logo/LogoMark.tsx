@@ -55,7 +55,7 @@ export const LogoMark = ({ height = 32 }: TLogoMarkProps) => {
                     data-logo
                     src={logoSrc}
                     alt={appName}
-                    className='app-header__logo-img'
+                    className={`app-header__logo-img${isSaintFxName(appName) ? ' app-header__logo-img--icon-only' : ''}`}
                     style={{ height: `${height}px` }}
                     onError={() => setCandidateIndex((index) => index + 1)}
                 />
@@ -71,7 +71,7 @@ export const LogoMark = ({ height = 32 }: TLogoMarkProps) => {
             {showName &&
                 (isSaintFxName(appName) ? (
                     <span className='app-header__logo-text app-header__logo-text--wordmark' title='SAINT FX'>
-                        <Wordmark height={Math.max(22, Math.round(height * 0.8))} />
+                        <Wordmark height={Math.max(34, Math.round(height * 1.15))} />
                     </span>
                 ) : (
                     <span className='app-header__logo-text'>{appName}</span>

@@ -7,6 +7,7 @@ import { api_base } from '../../api/api-base';
 import { checkBlocksForProposalRequest, doUntilDone } from '../utils/helpers';
 import { expectInitArg } from '../utils/sanitize';
 import { proposalsReady, start } from './state/actions';
+import { consumeFastEntry, isFastEntryArmed, isFastExecutionEnabled } from './state/fast-entry';
 import * as constants from './state/constants';
 import rootReducer from './state/reducers';
 import Balance from './Balance';
@@ -42,14 +43,33 @@ const watchScope = ({ store, stopScope, passScope, passFlag }) => {
     if (store.getState().scope === stopScope) {
         return Promise.resolve(false);
     }
+
+    // Fast re-entry: first "before purchase" check after a sale does not wait for a new tick.
+    if (passScope === constants.BEFORE_PURCHASE) {
+        const state = store.getState();
+        if (state.scope === passScope && state[passFlag] && consumeFastEntry()) {
+            return Promise.resolve(true);
+        }
+    }
+
     return new Promise(resolve => {
         const unsubscribe = store.subscribe(() => {
             const newState = store.getState();
 
-            if (newState.newTick === prevTick) return;
+            // The end of the watched scope (contract sold / purchase made) is a one-off state change,
+            // not a per-tick decision, so report it right away instead of waiting for the next tick.
+            if (isFastExecutionEnabled() && newState.scope === stopScope) {
+                unsubscribe();
+                resolve(false);
+                return;
+            }
+
+            const fast_entry = passScope === constants.BEFORE_PURCHASE && isFastEntryArmed();
+            if (newState.newTick === prevTick && !fast_entry) return;
             prevTick = newState.newTick;
 
             if (newState.scope === passScope && newState[passFlag]) {
+                if (fast_entry) consumeFastEntry();
                 unsubscribe();
                 resolve(true);
             }

@@ -2,6 +2,7 @@ import { getRoundedNumber } from '@/components/shared';
 import { api_base } from '../../api/api-base';
 import { contract as broadcastContract, contractStatus } from '../utils/broadcast';
 import { openContractReceived, sell } from './state/actions';
+import { armFastEntry } from './state/fast-entry';
 
 export default Engine =>
     class OpenContract extends Engine {
@@ -35,6 +36,7 @@ export default Engine =>
                             this.afterPromise();
                         }
 
+                        armFastEntry();
                         this.store.dispatch(sell());
                     } else {
                         this.store.dispatch(openContractReceived());

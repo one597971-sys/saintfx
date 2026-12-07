@@ -152,6 +152,8 @@
         $('ou-cur').textContent = has && ou.currentStreak.type ? cap(ou.currentStreak.type) + ' × ' + ou.currentStreak.length : '–';
         $('ou-max').textContent = has ? ou.maxOverStreak + ' / ' + ou.maxUnderStreak : '–';
 
+        scheduleAI(false);
+
         var feed = $('feed'); feed.innerHTML = '';
         var last = state.digits.slice(-C.feedLength);
         if (!last.length) { feed.innerHTML = '<div class="empty">Waiting for ticks…</div>'; }
@@ -162,11 +164,100 @@
         });
     }
 
+    // ---------- AI signal panel ----------
+    var ai = { key: '', t: 0, timer: null };
+    var f1 = function (x) { return (x * 100).toFixed(1) + '%'; };
+    var pp = function (x) { return (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + ' pts'; };
+    var pv = function (p) { return p < 0.0001 ? '< 0.0001' : p.toFixed(p < 0.01 ? 4 : 2); };
+
+    function scheduleAI(force) {
+        var rtp = Math.min(1, Math.max(0.8, (Number($('rtp').value) || 97.5) / 100));
+        var key = state.digits.length + '|' + rtp + '|' + $('barrier').value;
+        if (!force && key === ai.key) return;
+        var wait = ai.t + 500 - Date.now();
+        if (!force && wait > 0) { if (!ai.timer) ai.timer = setTimeout(function () { ai.timer = null; scheduleAI(true); }, wait); return; }
+        ai.key = key; ai.t = Date.now();
+        renderAI(rtp);
+    }
+
+    function renderAI(rtp) {
+        var barrier = Number($('barrier').value), box = $('ai-verdict');
+        var r = E.analyze(state.digits, { rtp: rtp, barrier: barrier });
+        var focus = ['Even', 'Odd', 'Over ' + barrier, 'Under ' + barrier];
+        var byId = {}; r.candidates.forEach(function (c) { byId[c.id] = c; });
+
+        // verdict
+        var head, sub, cls;
+        if (!r.enough) { cls = 'wait'; head = 'Need more data'; sub = 'At least ' + r.minTicks + ' ticks are needed to judge (loaded: ' + r.n + '). Raise “History to fetch”.'; }
+        else if (!r.edgeDetected) { cls = 'none'; head = 'NO EDGE — these digits behave like random noise';
+            sub = 'No pattern beats chance. Any lean in the numbers below is noise, and trading at the payout loses money on average. Wait or pick another market.'; }
+        else if (!r.signal) { cls = 'wait'; head = 'Pattern found (' + r.strength + '), but no trade clears breakeven';
+            sub = (r.findings.map(function (f) { return f.label; }).join(', ') || 'Out-of-sample score beats chance') + '. Nothing is above the payout breakeven yet.'; }
+        else { cls = r.strength; var c = r.signal;
+            head = 'SIGNAL (' + r.strength + '): ' + c.id + ' — P ' + f1(c.p) + ' vs breakeven ' + f1(c.breakeven);
+            sub = 'Edge ' + pp(c.edge) + ', expected ' + (c.ev * 100).toFixed(1) + '% per $1 staked. Based on: ' +
+                  (r.findings.map(function (f) { return f.label; }).join(', ') || 'out-of-sample prediction score') + '. Patterns can fade — stake small and re-check.'; }
+        box.className = 'verdict ' + cls; box.querySelector('b').textContent = head; box.querySelector('span').textContent = sub;
+
+        // table
+        var tb = $('ai-table').querySelector('tbody'); tb.innerHTML = '';
+        focus.forEach(function (id) {
+            var c = byId[id]; if (!c) return;
+            var tr = document.createElement('tr'); if (r.signal && r.signal.id === id) tr.className = 'sig';
+            var cl = c.edge > 0 ? 'pos' : 'neg';
+            tr.innerHTML = '<td>' + id + '</td><td>' + f1(c.p) + '</td><td>' + f1(c.fair) + '</td><td>' + f1(c.breakeven) +
+                '</td><td class="' + cl + '">' + pp(c.edge) + '</td><td class="' + cl + '">' + (c.ev * 100).toFixed(1) + '%</td>';
+            tb.appendChild(tr);
+        });
+
+        // next-digit bars
+        var bars = $('ai-digits'); bars.innerHTML = '';
+        var max = Math.max(0.2, Math.max.apply(null, r.walk.next));
+        r.walk.next.forEach(function (p, i) {
+            var col = document.createElement('div'); col.className = 'bar-col';
+            col.innerHTML = '<span class="bar-pct">' + (p * 100).toFixed(1) + '%</span><div class="bar-fill" style="height:' + Math.max(1, (p / max) * 70) + 'px"></div><span class="bar-lbl">' + i + '</span>';
+            bars.appendChild(col);
+        });
+
+        // randomness tests
+        var T = r.tests, flagged = {}; (r.findings || []).forEach(function (f) { flagged[f.key] = true; });
+        var rows = [
+            ['parity', 'Even / odd balance', T.parity && (f1(T.parity.evenPct / 100) + ' even'), T.parity],
+            ['uniformity', 'Digit frequencies even?', null, T.uniformity],
+            ['runs', 'Even / odd streak pattern', null, T.runs],
+            ['serial', 'Next digit depends on previous?', T.serial ? null : 'needs 800+ ticks', T.serial],
+            ['autocorr', 'Digit-to-digit correlation', T.autocorr && ('r = ' + T.autocorr.r.toFixed(3)), T.autocorr]
+        ];
+        var ul = $('ai-tests'); ul.innerHTML = '';
+        rows.forEach(function (row) {
+            var li = document.createElement('li'), t = row[3], note = row[2] ? row[2] + ' · ' : '';
+            if (!t) { li.innerHTML = '<span>' + row[1] + '</span><b>' + (row[2] || 'n/a') + '</b>'; }
+            else if (flagged[row[0]]) { li.className = 'flag'; li.innerHTML = '<span>' + row[1] + '</span><b>' + note + 'p = ' + pv(t.p) + ' — significant, repeats in both halves</b>'; }
+            else if (t.p < 0.01) { li.className = 'flag'; li.innerHTML = '<span>' + row[1] + '</span><b>' + note + 'p = ' + pv(t.p) + ' — unusual, not confirmed</b>'; }
+            else { li.className = 'ok'; li.innerHTML = '<span>' + row[1] + '</span><b>' + note + 'p = ' + pv(t.p) + ' — looks random</b>'; }
+            ul.appendChild(li);
+        });
+
+        // walk-forward self-test
+        var w = r.walk, wk = $('ai-walk'), z = w.gain.z;
+        var simRows = w.bets.map(function (b) {
+            return b.placed ? b.id + ': ' + b.placed + ' trades, ' + f1(b.won / b.placed) + ' won, ' + (b.pnl / b.placed >= 0 ? '+' : '') + (b.pnl / b.placed * 100).toFixed(1) + '% per trade'
+                            : b.id + ': never cleared breakeven';
+        });
+        wk.innerHTML =
+            '<div><span>Out-of-sample score vs chance</span><strong>z = ' + z.toFixed(2) + '</strong><span>' + (z >= r.zThreshold ? 'beats chance' : 'no better than chance') + ' (needs z ≥ ' + r.zThreshold + ')</span></div>' +
+            '<div><span>Even/odd calls on unseen ticks</span><strong>' + (w.evenOdd.n ? w.evenOdd.hits + ' / ' + w.evenOdd.n + ' = ' + f1(w.evenOdd.acc) : 'n/a') + '</strong><span>chance is 50% · z = ' + w.evenOdd.z.toFixed(2) + '</span></div>' +
+            '<div><span>Simulated trades on this history</span><strong style="font-size:13px;font-weight:500">' + simRows.join('<br>') + '</strong></div>';
+        var ch = $('ai-weights'); ch.innerHTML = '';
+        Object.keys(w.weights).forEach(function (k) { var s = document.createElement('span'); s.textContent = k + ' ' + (w.weights[k] * 100).toFixed(0) + '%'; ch.appendChild(s); });
+    }
+
     $('market').addEventListener('change', fetchHistory);
     $('history').addEventListener('change', fetchHistory);
     $('refetch').addEventListener('click', function () { state.retries = 0; fetchHistory(); });
     $('window').addEventListener('change', render);
     $('barrier').addEventListener('change', render);
+    $('rtp').addEventListener('change', function () { scheduleAI(true); });
     window.addEventListener('beforeunload', function () { if (state.subId) send({ forget: state.subId }); if (state.ws) state.ws.close(); });
 
     // When embedded in the app, follow the chart / bot symbol sent by the parent page.

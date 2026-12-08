@@ -19,6 +19,24 @@
 
   <div id="banner" class="banner" hidden></div>
 
+  <section class="panel ai" id="ai">
+    <h2>AI signal engine <small>5-model ensemble · walk-forward tested</small></h2>
+    <div id="ai-verdict" class="verdict none"><b>Analysing…</b><span></span></div>
+    <div class="ai-row">
+      <div class="field"><label for="rtp">Payout return (%)</label><input id="rtp" type="number" min="80" max="100" step="0.5" value="97.5"></div>
+      <p class="mini">Breakeven win-rate = fair chance ÷ payout return. Check the real payout on Deriv's contract panel and set it here.</p>
+    </div>
+    <div class="tblwrap"><table class="tbl" id="ai-table"><thead><tr><th>Trade</th><th>AI P(next)</th><th>Random P</th><th>Breakeven</th><th>Edge</th><th>EV / $1</th></tr></thead><tbody></tbody></table></div>
+    <h3>Next-digit probabilities <small>pure chance = 10.0% each</small></h3>
+    <div id="ai-digits" class="bars small"></div>
+    <h3>Is there anything to predict?</h3>
+    <ul id="ai-tests" class="tests"></ul>
+    <h3>Walk-forward self-test <small>(each tick predicted using only earlier ticks)</small></h3>
+    <div id="ai-walk" class="walk"></div>
+    <div id="ai-weights" class="chips"></div>
+    <p class="mini">How it works: five predictors (pure chance, all-time frequency, recent frequency, digit→next-digit, last-two-digits→next-digit) are blended by online Bayesian model averaging. A signal is only shown when randomness tests or the out-of-sample score beat chance by a wide margin and the deviation shows in both halves of the data. On random data it falsely signals about 0.1% of the time (tested).</p>
+  </section>
+
   <section class="cards" id="summary">
     <div class="card"><span>Ticks loaded</span><strong id="s-total">–</strong></div>
     <div class="card"><span>Latest price</span><strong id="s-price">–</strong></div>
@@ -62,24 +80,6 @@
       </dl>
     </section>
   </div>
-
-  <section class="panel ai" id="ai">
-    <h2>AI signal engine <small>5-model ensemble · walk-forward tested</small></h2>
-    <div id="ai-verdict" class="verdict none"><b>Analysing…</b><span></span></div>
-    <div class="ai-row">
-      <div class="field"><label for="rtp">Payout return (%)</label><input id="rtp" type="number" min="80" max="100" step="0.5" value="97.5"></div>
-      <p class="mini">Breakeven win-rate = fair chance ÷ payout return. Check the real payout on Deriv's contract panel and set it here.</p>
-    </div>
-    <div class="tblwrap"><table class="tbl" id="ai-table"><thead><tr><th>Trade</th><th>AI P(next)</th><th>Random P</th><th>Breakeven</th><th>Edge</th><th>EV / $1</th></tr></thead><tbody></tbody></table></div>
-    <h3>Next-digit probabilities <small>pure chance = 10.0% each</small></h3>
-    <div id="ai-digits" class="bars small"></div>
-    <h3>Is there anything to predict?</h3>
-    <ul id="ai-tests" class="tests"></ul>
-    <h3>Walk-forward self-test <small>(each tick predicted using only earlier ticks)</small></h3>
-    <div id="ai-walk" class="walk"></div>
-    <div id="ai-weights" class="chips"></div>
-    <p class="mini">How it works: five predictors (pure chance, all-time frequency, recent frequency, digit→next-digit, last-two-digits→next-digit) are blended by online Bayesian model averaging. A signal is only shown when randomness tests or the out-of-sample score beat chance by a wide margin and the deviation shows in both halves of the data. On random data it falsely signals about 0.1% of the time (tested).</p>
-  </section>
 
   <section class="panel">
     <h2>Latest 30 digits <small>newest on the right</small></h2>

@@ -79,6 +79,33 @@
                 document.addEventListener('DOMContentLoaded', classify);
             })();
         </script>
+        <script>
+            // Self-healing for "ChunkLoadError": after a new deploy (or a dropped mobile connection) a stale/failed
+            // JS chunk is requested. Reload once (guarded, so it can never loop) to pick up the fresh files.
+            (function () {
+                var KEY = 'saintfx_chunk_reload';
+                function recover() {
+                    try {
+                        var last = Number(sessionStorage.getItem(KEY) || 0);
+                        if (Date.now() - last < 30000) return;
+                        sessionStorage.setItem(KEY, String(Date.now()));
+                    } catch (e) {}
+                    location.reload();
+                }
+                window.addEventListener(
+                    'error',
+                    function (ev) {
+                        var t = ev && ev.target;
+                        if (t && t.tagName === 'SCRIPT' && /\/static\/js\//.test(t.src || '')) recover();
+                    },
+                    true
+                );
+                window.addEventListener('unhandledrejection', function (ev) {
+                    var r = ev && ev.reason;
+                    if (r && (r.name === 'ChunkLoadError' || /Loading (CSS )?chunk .* failed/i.test(String(r.message || r)))) recover();
+                });
+            })();
+        </script>
 </head>
 
     <body class="body theme theme--light">

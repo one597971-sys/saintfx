@@ -162,7 +162,7 @@ const AppWrapper = observer(() => {
 
     React.useEffect(() => {
         const el_dashboard = document.getElementById('id-dbot-dashboard');
-        const el_tutorial = document.getElementById('id-charts');
+        const el_tutorial = document.getElementById('id-analysis');
 
         const observer_dashboard = new window.IntersectionObserver(
             ([entry]) => {

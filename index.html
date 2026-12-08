@@ -47,7 +47,39 @@
                 font-size: 62.5%;
             }
         </style>
-    </head>
+            <script>
+            // Automatic device detection: tags <html> with data-device="phone|tablet|desktop" (follows window size and
+            // orientation), and warns when a phone is showing the desktop version of the site ("Desktop site" mode).
+            (function () {
+                var root = document.documentElement;
+                function classify() {
+                    var w = window.innerWidth || root.clientWidth;
+                    var small = Math.min(screen.width || w, screen.height || w);
+                    var touch = (navigator.maxTouchPoints || 0) > 0 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+                    root.setAttribute('data-device', w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'desktop');
+                    root.setAttribute('data-touch', touch ? '1' : '0');
+                    var forced = touch && small <= 600 && w >= 800;
+                    root.setAttribute('data-desktop-site', forced ? '1' : '0');
+                    root.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
+                    if (forced) showBanner();
+                }
+                function showBanner() {
+                    try { if (sessionStorage.getItem('saintfx_ds_banner') === '1') return; } catch (e) {}
+                    if (document.getElementById('desktop-site-banner') || !document.body) return;
+                    var b = document.createElement('div');
+                    b.id = 'desktop-site-banner';
+                    b.setAttribute('style', 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#0b1220;color:#fff;border-radius:12px;padding:12px 14px;font:14px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35)');
+                    b.innerHTML = '<span style="flex:1">You are viewing the desktop version on a phone. Turn off <b>Desktop site</b> in your browser menu to get the mobile layout.</span><button type="button" style="background:#3b82f6;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit">OK</button>';
+                    b.querySelector('button').onclick = function () { b.remove(); try { sessionStorage.setItem('saintfx_ds_banner', '1'); } catch (e) {} };
+                    document.body.appendChild(b);
+                }
+                classify();
+                window.addEventListener('resize', classify);
+                window.addEventListener('orientationchange', classify);
+                document.addEventListener('DOMContentLoaded', classify);
+            })();
+        </script>
+</head>
 
     <body class="body theme theme--light">
         <!-- Google Tag Manager (noscript) -->

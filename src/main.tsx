@@ -12,6 +12,7 @@ import {
 import { applyReact19DomPolyfills } from './utils/react19-dom-polyfills';
 import { performVersionCheck } from './utils/version-check';
 import './styles/index.scss';
+import './styles/glass-a11y.scss';
 
 applyReact19DomPolyfills();
 

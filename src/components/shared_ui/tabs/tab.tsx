@@ -61,7 +61,38 @@ const Tab = ({
     });
     const title_color = is_active ? active_icon_color : icon_color;
     return (
-        <li id={id} className={classes} style={{ color: title_color }} onClick={onClick} ref={active_tab_ref}>
+        <li
+            id={id}
+            className={classes}
+            style={{ color: title_color }}
+            onClick={onClick}
+            ref={active_tab_ref}
+            role='tab'
+            aria-selected={is_active}
+            tabIndex={is_active ? 0 : -1}
+            onKeyDown={e => {
+                const items = Array.from(
+                    (e.currentTarget.parentElement?.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>) || []
+                );
+                const i = items.indexOf(e.currentTarget);
+                const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+                let next = -1;
+                if (e.key === 'ArrowRight') next = rtl ? i - 1 : i + 1;
+                else if (e.key === 'ArrowLeft') next = rtl ? i + 1 : i - 1;
+                else if (e.key === 'Home') next = 0;
+                else if (e.key === 'End') next = items.length - 1;
+                else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onClick(e as unknown as React.MouseEvent<HTMLLIElement>);
+                    return;
+                }
+                if (next >= 0 && next < items.length) {
+                    e.preventDefault();
+                    items[next].focus();
+                    items[next].click();
+                }
+            }}
+        >
             {icon && <Icon icon={icon} size={icon_size} custom_color={title_color} className='dc-tabs__item__icon' />}
             {header_content || label}
             {!!count && <Counter className='dc-tabs__item__counter' count={count} />}

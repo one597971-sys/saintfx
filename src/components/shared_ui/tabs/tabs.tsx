@@ -165,6 +165,7 @@ const Tabs = ({
                         'dc-tabs__list--overflow-hidden': is_overflow_hidden,
                     })}
                     ref={tabs_wrapper_ref}
+                    role='tablist'
                 >
                     <ThemedScrollbars
                         className='dc-themed-scrollbars-wrapper'
@@ -220,6 +221,8 @@ const Tabs = ({
                 className={classNames('dc-tabs__content', {
                     [`dc-tabs__content--${className}`]: className,
                 })}
+                role='tabpanel'
+                aria-labelledby={valid_children[active_tab_index]?.props?.id || undefined}
             >
                 {React.Children.map(children, (child, index) => {
                     if (!child) return null;

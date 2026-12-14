@@ -39,16 +39,16 @@ const SaintBots = observer(() => {
     };
 
     return (
-        <div className='saint-bots'>
-            <h2 className='saint-bots__title'>SAINT BOTS</h2>
+        <section className='saint-bots' aria-labelledby='saint-bots-title'>
+            <h2 className='saint-bots__title' id='saint-bots-title'>SAINT BOTS</h2>
             <p className='saint-bots__sub'>
                 Your bot library. Open a bot in Bot Builder, switch to a Demo account, then press Run.
             </p>
-            {error && <div className='saint-bots__error'>{error}</div>}
+            {error && <div className='saint-bots__error' role='alert'>{error}</div>}
             <div className='saint-bots__grid'>
                 {SAINT_BOTS.map(bot => (
-                    <div className='saint-bots__card' key={bot.id}>
-                        <div className='saint-bots__name'>{bot.name}</div>
+                    <article className='saint-bots__card' key={bot.id} aria-labelledby={`${bot.id}-name`}>
+                        <h3 className='saint-bots__name' id={`${bot.id}-name`}>{bot.name}</h3>
                         <div className='saint-bots__meta'>
                             {bot.market} · {bot.contract}
                         </div>
@@ -63,14 +63,16 @@ const SaintBots = observer(() => {
                             type='button'
                             className='saint-bots__btn'
                             disabled={busy !== null}
+                            aria-busy={busy === bot.id}
+                            aria-label={`Open ${bot.name} in Bot Builder`}
                             onClick={() => openInBuilder(bot)}
                         >
                             {busy === bot.id ? 'Loading…' : 'Open in Bot Builder'}
                         </button>
-                    </div>
+                    </article>
                 ))}
             </div>
-        </div>
+        </section>
     );
 });
 

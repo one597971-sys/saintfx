@@ -17,11 +17,11 @@
     <span id="status" class="status" role="status"><i></i><b>Connecting…</b></span>
   </header>
 
-  <div id="banner" class="banner" hidden></div>
+  <div id="banner" class="banner" role="alert" hidden></div>
 
   <section class="panel ai" id="ai">
     <h2>AI signal engine <small>5-model ensemble · walk-forward tested</small></h2>
-    <div id="ai-verdict" class="verdict none"><b>Analysing…</b><span></span></div>
+    <div id="ai-verdict" class="verdict none" role="status" aria-live="polite"><b>Analysing…</b><span></span></div>
     <div class="ai-row">
       <div class="field"><label for="rtp">Payout return (%)</label><input id="rtp" type="number" min="80" max="100" step="0.5" value="97.5"></div>
       <p class="mini">Breakeven win-rate = fair chance ÷ payout return. Check the real payout on Deriv's contract panel and set it here.</p>

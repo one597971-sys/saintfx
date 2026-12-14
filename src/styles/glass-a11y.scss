@@ -1,0 +1,143 @@
+// Liquid glass for the whole app + accessibility baseline.
+// Colours come from theme variables so text keeps WCAG-level contrast in light and dark.
+
+.theme--light,
+:root {
+    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --focus-ring: #0b57d0;
+}
+
+.theme--dark {
+    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+    --glass-border: rgba(255, 255, 255, 0.24);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    --focus-ring: #f5c518;
+}
+
+// Header, footer, dialogs, modal boxes, dropdowns, popovers
+.app-header,
+.app-footer,
+.dc-modal__container,
+.dc-dialog__dialog,
+.dc-dropdown-list,
+.dc-select-native,
+.dc-tooltip,
+.popover__container,
+.account-switcher-wrapper {
+    background: var(--glass-bg) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border-color: var(--glass-border) !important;
+    box-shadow: var(--glass-shadow);
+}
+
+.dc-modal__container,
+.dc-dialog__dialog {
+    border-radius: 18px;
+}
+
+// Inputs and buttons: glassy but with a clear boundary
+.dc-input__field,
+.dc-input__container,
+input[type='text'],
+input[type='number'],
+input[type='email'],
+input[type='password'],
+select,
+textarea {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+}
+
+.dc-btn {
+    border-radius: 12px;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    &:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+}
+
+// ─── Accessibility ───
+.skip-link {
+    position: fixed;
+    top: -6rem;
+    left: 1.2rem;
+    z-index: 100000;
+    padding: 1rem 1.6rem;
+    background: #000;
+    color: #fff;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    &:focus {
+        top: 1.2rem;
+    }
+}
+
+// Visible keyboard focus everywhere (overrides the many `outline: none` rules)
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role='tab']:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible,
+.dc-btn:focus-visible,
+.dc-tabs__item:focus-visible {
+    outline: 3px solid var(--focus-ring) !important;
+    outline-offset: 2px !important;
+    border-radius: 8px;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+// Comfortable touch targets
+@media (pointer: coarse) {
+    button,
+    .dc-btn,
+    [role='tab'],
+    .dc-tabs__item,
+    select,
+    input:not([type='checkbox']):not([type='radio']) {
+        min-height: 44px;
+    }
+}
+
+// Respect user settings
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .app-header,
+    .app-footer,
+    .dc-modal__container,
+    .dc-dialog__dialog,
+    .dc-dropdown-list,
+    .dc-tooltip,
+    .popover__container,
+    .account-switcher-wrapper,
+    .main .dc-tabs__list,
+    .run-panel,
+    .saint-bots__card {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background: var(--general-main-1, #fff) !important;
+        border: 1px solid currentColor !important;
+    }
+}

@@ -51,3 +51,10 @@ input[type=number]{background:#0e1420;color:var(--tx);border:1px solid var(--lin
 /* Liquid glass */
 .bar,.card,.panel{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
 button{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(59,130,246,.35)}
+
+/* Accessibility */
+:focus-visible{outline:3px solid #f5c518;outline-offset:2px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid #f5c518;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.bar,.card,.panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--panel);border-color:#8b97b0}}
+@media (pointer:coarse){button,select,input{min-height:44px}}

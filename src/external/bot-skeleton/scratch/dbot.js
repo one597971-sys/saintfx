@@ -6,7 +6,7 @@ import Interpreter from '../services/tradeEngine/utils/interpreter';
 import { compareXml, observer as globalObserver } from '../utils';
 import { getSavedWorkspaces, saveWorkspaceToRecent } from '../utils/local-storage';
 import { isDbotRTL } from '../utils/workspace';
-import main_xml from './xml/ascend-primer.xml'; // default bot (Ascend Primer); main.xml stays the blank template
+import main_xml from '../../../xml/saint_guard_digit_over.xml'; // default bot (SAINT Guard: risk-limited Digit Over 2); ascend-primer.xml still available
 import { forgetAccumulatorsProposalRequest } from './accumulators-proposal-handler';
 import { loadBlockly } from './blockly';
 import DBotStore from './dbot-store';

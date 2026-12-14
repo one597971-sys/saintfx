@@ -7,6 +7,7 @@
     --glass-border: rgba(255, 255, 255, 0.85);
     --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.1),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --glass-bg-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(244, 247, 252, 0.9));
     --focus-ring: #0b57d0;
 }
 
@@ -14,22 +15,22 @@
     --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
     --glass-border: rgba(255, 255, 255, 0.24);
     --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    --glass-bg-strong: linear-gradient(135deg, rgba(34, 42, 60, 0.94), rgba(22, 30, 46, 0.92));
     --focus-ring: #f5c518;
 }
 
-// Header, footer, dialogs, modal boxes, dropdowns, popovers
+// Header, footer, dialogs, modal boxes, dropdowns, popovers: tinted glass, NO backdrop-filter.
+// (backdrop-filter makes an element the containing block for fixed-position children,
+// which displaces dropdowns/tooltips and causes overlaps.)
 .app-header,
 .app-footer,
 .dc-modal__container,
 .dc-dialog__dialog,
 .dc-dropdown-list,
-.dc-select-native,
 .dc-tooltip,
 .popover__container,
 .account-switcher-wrapper {
-    background: var(--glass-bg) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(180%);
-    backdrop-filter: blur(18px) saturate(180%);
+    background: var(--glass-bg-strong) !important;
     border-color: var(--glass-border) !important;
     box-shadow: var(--glass-shadow);
 }
@@ -37,28 +38,6 @@
 .dc-modal__container,
 .dc-dialog__dialog {
     border-radius: 18px;
-}
-
-// Inputs and buttons: glassy but with a clear boundary
-.dc-input__field,
-.dc-input__container,
-input[type='text'],
-input[type='number'],
-input[type='email'],
-input[type='password'],
-select,
-textarea {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid var(--glass-border);
-    border-radius: 10px;
-}
-
-.dc-btn {
-    border-radius: 12px;
-    transition: transform 0.15s ease, box-shadow 0.2s ease;
-    &:hover:not(:disabled) {
-        transform: translateY(-1px);
-    }
 }
 
 // ─── Accessibility ───
@@ -101,12 +80,9 @@ summary:focus-visible,
 
 // Comfortable touch targets
 @media (pointer: coarse) {
-    button,
-    .dc-btn,
     [role='tab'],
     .dc-tabs__item,
-    select,
-    input:not([type='checkbox']):not([type='radio']) {
+    .saint-bots__btn {
         min-height: 44px;
     }
 }

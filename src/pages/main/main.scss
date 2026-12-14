@@ -779,9 +779,7 @@ body {
 .main__tabs .dc-tabs__list,
 .main__tabs.dc-tabs .dc-tabs__list,
 .main .dc-tabs__list {
-    @include liquid-glass(18px);
-    padding: 0.4rem 0.6rem;
-    margin-bottom: 0.8rem;
+    @include liquid-glass(14px);
 }
 
 .main .dc-tabs__item {
@@ -803,11 +801,18 @@ body {
 }
 
 // Panels: run panel, dashboard cards, Saint Bots cards
-.run-panel,
-.main__run-strategy-wrapper .run-strategy,
-.dashboard__chart-wrapper,
 .saint-bots__card {
     @include liquid-glass(16px);
+}
+
+// Layout-critical containers: tinted glass only (no blur) so fixed-position children
+// (dropdowns, tooltips, popups) are not re-anchored and nothing shifts or overlaps.
+.run-panel,
+.main__run-strategy-wrapper .run-strategy,
+.dashboard__chart-wrapper {
+    background: var(--glass-bg-strong) !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: var(--glass-shadow);
 }
 
 .saint-bots__card {

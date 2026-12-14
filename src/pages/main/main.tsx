@@ -40,6 +40,7 @@ import { useDevice } from '@deriv-com/ui';
 import RunPanel from '../../components/run-panel';
 import ChartModal from '../chart/chart-modal';
 import Dashboard from '../dashboard';
+import SaintBots from '../saint-bots';
 import RunStrategy from '../dashboard/run-strategy';
 import './main.scss';
 
@@ -96,7 +97,7 @@ const AppWrapper = observer(() => {
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
     }, [postAnalysisSymbol]);
-    const hash = ['dashboard', 'bot_builder', 'chart', 'analysis'];
+    const hash = ['dashboard', 'bot_builder', 'chart', 'analysis', 'saint_bots'];
     const { isDesktop } = useDevice();
     const location = useLocation();
     const navigate = useNavigate();
@@ -460,6 +461,21 @@ const AppWrapper = observer(() => {
                                         style={{ width: '100%', height: 'calc(100vh - 140px)', minHeight: 560, border: 0 }}
                                     />
                                 )}
+                            </div>
+                            <div
+                                label={
+                                    <>
+                                        <LabelPairedChartLineCaptionRegularIcon
+                                            height='24px'
+                                            width='24px'
+                                            fill='var(--text-general)'
+                                        />
+                                        <Localize i18n_default_text='Saint Bots' />
+                                    </>
+                                }
+                                id='id-saint-bots'
+                            >
+                                {active_tab === DBOT_TABS.SAINT_BOTS && <SaintBots />}
                             </div>
                         </Tabs>
                         {!isDesktop && right_tab_shadow && <span className='tabs-shadow tabs-shadow--right' />}{' '}

@@ -4,14 +4,15 @@
     margin: 0 auto;
     color: var(--text-general);
     &__title { font-size: 2.4rem; font-weight: 800; letter-spacing: 0.2em; margin: 0 0 0.4rem; }
-    &__sub { margin: 0 0 2rem; opacity: 0.75; }
+    &__sub { margin: 0 0 2rem; opacity: 0.85; font-size: 1.5rem; }
     &__error { background: #ff444422; border: 1px solid #ff4444; padding: 0.8rem 1.2rem; border-radius: 6px; margin-bottom: 1.2rem; }
     &__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: 1.6rem; }
     &__card { border: 1px solid var(--general-section-1, #3a3a3a); background: var(--general-main-1, transparent); border-radius: 10px; padding: 1.6rem; display: flex; flex-direction: column; gap: 0.8rem; }
     &__name { font-size: 1.8rem; font-weight: 700; }
-    &__meta { font-size: 1.2rem; opacity: 0.7; }
-    &__card ul { margin: 0; padding-left: 1.8rem; font-size: 1.3rem; }
-    &__notes { font-size: 1.2rem; opacity: 0.7; font-style: italic; }
-    &__btn { margin-top: auto; padding: 1rem 1.4rem; border: 0; border-radius: 6px; background: #f5c518; color: #000; font-weight: 700; cursor: pointer;
+    &__meta { font-size: 1.4rem; opacity: 0.8; }
+    &__card p { margin: 0; font-size: 1.5rem; line-height: 1.5; }
+    &__card ul { margin: 0; padding-left: 2rem; font-size: 1.5rem; list-style: disc; }
+    &__notes { font-size: 1.4rem; opacity: 0.85; font-style: italic; }
+    &__btn { margin-top: auto; padding: 1rem 1.4rem; border: 0; border-radius: 6px; background: #f5c518; color: #000; font-weight: 700; font-size: 1.5rem; cursor: pointer;
         &:disabled { opacity: 0.5; cursor: default; } }
 }

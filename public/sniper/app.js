@@ -14,7 +14,7 @@
         ['atrLen', 'ATR length', 'int', 1], ['atrMult', 'ATR multiplier (vol filter)', 'num', 0.1], ['lookback', 'ATR lookback', 'int', 1],
         ['tpMult', 'TP ATR multiplier', 'num', 0.1], ['slMult', 'SL ATR multiplier', 'num', 0.1],
         ['startHour', 'Start hour (0–23)', 'int', 1], ['endHour', 'End hour (0–23)', 'int', 1], ['maxPerDay', 'Max trades per day', 'int', 1],
-        ['stake', 'Stake (USD)', 'num', 0.01]
+        ['stake', 'Stake (USD)', 'num', 0.01], ['cooldown', 'Min bars between signals', 'int', 1]
     ];
     var $ = function (id) { return document.getElementById(id); };
     var S = { ws: null, symbol: 'R_100', gran: 60, candles: [], ticksMode: false, subId: null, reqId: 0, retry: 0, timer: null,
@@ -59,12 +59,20 @@
         FIELDS.forEach(function (f) { $('s_' + f[0]).value = S.cfg[f[0]]; });
         $('s_useVol').checked = !!S.cfg.useVol; $('s_alerts').checked = !!S.cfg.alerts; $('s_tz').value = S.cfg.tz;
     }
-    syncSettings();
-    $('reset').addEventListener('click', function () { S.cfg = Object.assign({}, E.DEFAULTS); save('cfg', S.cfg); syncSettings(); recompute(); });
+    syncSettings(); scalpUi();
+    $('reset').addEventListener('click', function () { S.cfg = Object.assign({}, E.DEFAULTS); save('cfg', S.cfg); syncSettings(); scalpUi(); recompute(); });
 
     $('market').addEventListener('change', function () { S.symbol = $('market').value; save('symbol', S.symbol); S.view.right = null; subscribe(); try { window.parent.postMessage({ type: 'sniper:symbol', symbol: S.symbol }, location.origin); } catch (e) { /* ignore */ } });
     $('tf').addEventListener('change', function () { S.gran = +$('tf').value; save('gran', S.gran); S.view.right = null; subscribe(); });
     $('zoom').addEventListener('change', function () { S.view.count = +$('zoom').value; save('zoom', S.view.count); draw(); });
+    // Scalp preset: faster EMAs, 1:1 TP/SL, no volatility filter, 24h window, 3-bar cooldown, 30s candles.
+    var swingCfg = null;
+    function scalpUi() { var on = !!S.cfg.scalp; $('scalpBtn').textContent = 'Scalp mode: ' + (on ? 'on' : 'off'); $('scalpBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    $('scalpBtn').addEventListener('click', function () {
+        if (!S.cfg.scalp) { swingCfg = Object.assign({}, S.cfg); S.cfg = Object.assign({}, S.cfg, E.SCALP, { scalp: true }); S.gran = 30; $('tf').value = '30'; }
+        else { S.cfg = Object.assign({}, E.DEFAULTS, swingCfg || {}, { scalp: false }); S.gran = 60; $('tf').value = '60'; }
+        save('cfg', S.cfg); save('gran', S.gran); syncSettings(); scalpUi(); S.view.right = null; subscribe();
+    });
     $('notifBtn').addEventListener('click', function () {
         if (!('Notification' in window)) { S.notif = true; $('notifBtn').textContent = 'Sound alerts on'; return; }
         Notification.requestPermission().then(function (p) { S.notif = true; $('notifBtn').textContent = p === 'granted' ? 'Alerts on' : 'Sound alerts on'; beep(); });
@@ -93,7 +101,7 @@
     }
     function subscribe(forceTicks) {
         if (S.subId) { send({ forget: S.subId }); S.subId = null; }
-        S.ticksMode = !!forceTicks; S.candles = []; S.res = null; S.reqId++; draw(); render();
+        S.ticksMode = !!forceTicks || S.gran < 60; S.candles = []; S.res = null; S.reqId++; draw(); render();
         status('busy', 'Loading ' + S.symbol + '…');
         if (S.ticksMode) send({ ticks_history: S.symbol, adjust_start_time: 1, count: 5000, end: 'latest', style: 'ticks', subscribe: 1, req_id: S.reqId });
         else send({ ticks_history: S.symbol, adjust_start_time: 1, count: 500, end: 'latest', style: 'candles', granularity: S.gran, subscribe: 1, req_id: S.reqId });

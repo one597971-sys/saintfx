@@ -7,8 +7,9 @@
         useVol: true, atrLen: 14, atrMult: 1.5, lookback: 20,
         tpMult: 1.5, slMult: 1.0,
         alerts: true, startHour: 6, endHour: 22, maxPerDay: 3,
-        stake: 0.35, tz: 'utc'
+        stake: 0.35, tz: 'utc', cooldown: 0
     };
+    var SCALP = { ema1: 3, ema2: 5, ema3: 8, useVol: false, atrLen: 14, atrMult: 1.0, lookback: 20, tpMult: 1.0, slMult: 1.0, startHour: 0, endHour: 23, maxPerDay: 20, cooldown: 3 };
 
     // Pine ta.ema: alpha = 2/(len+1), seeded with the first source value.
     function ema(src, len) {
@@ -62,7 +63,7 @@
         var atr = rma(trueRange(candles), cfg.atrLen);
         var atrAvg = sma(atr, cfg.lookback);
         var volOk = [], signals = [];
-        var tradesToday = 0, lastDay = null;
+        var tradesToday = 0, lastDay = null, lastSig = -1e9;
 
         for (var i = 0; i < n; i++) {
             var ok = cfg.useVol ? (atr[i] !== null && atrAvg[i] !== null && atr[i] >= atrAvg[i] * cfg.atrMult) : true;
@@ -83,6 +84,8 @@
             var buy = bull && ok && confirmed && inHours && cap;
             var sell = bear && ok && confirmed && inHours && cap;
             if (!buy && !sell) continue;
+            if (i - lastSig <= (cfg.cooldown || 0)) continue; // scalp mode: no back-to-back signals
+            lastSig = i;
             if (cfg.alerts) tradesToday += 1; // Pine only counts inside `if enableAlerts`
             var side = buy ? 'BUY' : 'SELL', px = close[i], a = atr[i];
             signals.push({
@@ -123,6 +126,6 @@
         return JSON.stringify({ signal: s.side, symbol: symbol, entry: +s.entry.toFixed(5), tp: +s.tp.toFixed(5), sl: +s.sl.toFixed(5), stake: s.stake });
     }
 
-    var api = { DEFAULTS: DEFAULTS, compute: compute, stats: stats, alertJson: alertJson, ema: ema, rma: rma, sma: sma };
+    var api = { DEFAULTS: DEFAULTS, SCALP: SCALP, compute: compute, stats: stats, alertJson: alertJson, ema: ema, rma: rma, sma: sma };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SniperEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

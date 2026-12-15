@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAINT Sniper chart</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <header class="bar" role="group" aria-label="Chart controls">
+    <div class="field"><label for="market">Market</label><select id="market"></select></div>
+    <div class="field"><label for="tf">Timeframe</label>
+      <select id="tf"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select></div>
+    <div class="field"><label for="zoom">Candles shown</label>
+      <select id="zoom"><option>40</option><option selected>80</option><option>150</option><option>300</option></select></div>
+    <button id="notifBtn" type="button">Enable alerts</button>
+    <span id="status" class="status" role="status"><i></i><b>Connecting…</b></span>
+  </header>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <section class="cards" aria-label="Indicator statistics" id="stats"></section>
+
+  <section class="panel chartwrap" aria-label="Candlestick chart with ATR Sniper indicator">
+    <div id="readout" class="readout" aria-hidden="true">Hover or touch a candle</div>
+    <canvas id="chart" role="img" aria-label="Candlestick chart with EMA 5, 8 and 10 lines and BUY / SELL signals"></canvas>
+    <div class="legend"><span class="l1">EMA 5</span><span class="l2">EMA 8</span><span class="l3">EMA 10</span><span class="lb">BUY</span><span class="ls">SELL</span><span class="lg">grey = volatility filter blocks trades</span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="sig-h">
+    <h2 id="sig-h">Signals <small>newest first · alert text matches the Pine script</small></h2>
+    <p id="latest" class="latest" aria-live="polite">Waiting for the first signal…</p>
+    <div class="tblwrap"><table class="tbl" id="sig-table"><thead><tr><th>Time</th><th>Side</th><th>Entry</th><th>TP</th><th>SL</th><th>Result*</th><th><span class="sr">Copy</span></th></tr></thead><tbody></tbody></table></div>
+    <p class="mini">*Simulated on candle highs/lows. If TP and SL are both touched in one candle it counts as SL. This is not a guarantee of live results.</p>
+  </section>
+
+  <details class="panel settings">
+    <summary>Indicator settings</summary>
+    <div class="grid" id="settings"></div>
+    <button id="reset" type="button">Reset to defaults</button>
+  </details>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

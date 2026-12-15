@@ -41,6 +41,7 @@ import RunPanel from '../../components/run-panel';
 import ChartModal from '../chart/chart-modal';
 import Dashboard from '../dashboard';
 import SaintBots from '../saint-bots';
+import ChartSwitcher from '../chart/chart-switcher';
 import RunStrategy from '../dashboard/run-strategy';
 import './main.scss';
 
@@ -434,11 +435,16 @@ const AppWrapper = observer(() => {
                                         : 'id-charts'
                                 }
                             >
-                                <Suspense
-                                    fallback={<ChunkLoader message={localize('Please wait, loading chart...')} />}
-                                >
-                                    <ChartWrapper show_digits_stats={false} />
-                                </Suspense>
+                                <ChartSwitcher
+                                    symbol={chart_symbol}
+                                    chart={
+                                        <Suspense
+                                            fallback={<ChunkLoader message={localize('Please wait, loading chart...')} />}
+                                        >
+                                            <ChartWrapper show_digits_stats={false} />
+                                        </Suspense>
+                                    }
+                                />
                             </div>
                             <div
                                 label={

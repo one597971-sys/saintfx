@@ -1,10 +1,10 @@
 import React from 'react';
 import './chart-switcher.scss';
 
-type TProps = { symbol?: string; chart: React.ReactNode };
+type TProps = { symbol?: string; chart: React.ReactNode; reserve_right?: boolean };
 
 /** Charts tab: standard SmartChart, or the SAINT Sniper chart (ATR Sniper SMC indicator). */
-const ChartSwitcher = ({ symbol, chart }: TProps) => {
+const ChartSwitcher = ({ symbol, chart, reserve_right }: TProps) => {
     const [mode, setMode] = React.useState<'standard' | 'sniper'>('standard');
     const frame = React.useRef<HTMLIFrameElement>(null);
 
@@ -23,7 +23,7 @@ const ChartSwitcher = ({ symbol, chart }: TProps) => {
     }, [post]);
 
     return (
-        <div className='chart-switcher'>
+        <div className='chart-switcher' style={reserve_right ? { paddingRight: '36.6rem' } : undefined}>
             <div className='chart-switcher__bar' role='group' aria-label='Chart type'>
                 <button
                     type='button'

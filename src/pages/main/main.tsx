@@ -437,6 +437,7 @@ const AppWrapper = observer(() => {
                             >
                                 <ChartSwitcher
                                     symbol={chart_symbol}
+                                    reserve_right={is_drawer_open && isDesktop}
                                     chart={
                                         <Suspense
                                             fallback={<ChunkLoader message={localize('Please wait, loading chart...')} />}

@@ -835,3 +835,8 @@ body {
         background: var(--general-section-1, #161e2e) !important;
     }
 }
+
+// The run-panel drawer must be opaque so nothing shows through it.
+.run-panel__container {
+    background: var(--general-main-1, #fff) !important;
+}

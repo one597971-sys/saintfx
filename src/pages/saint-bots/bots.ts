@@ -1,6 +1,7 @@
 import ascend_primer_xml from '../../external/bot-skeleton/scratch/xml/ascend-primer.xml';
 import saint_guard_xml from '../../xml/saint_guard_digit_over.xml';
 import saint_scalper_xml from '../../xml/saint_scalper_tick_momentum.xml';
+import saint_target_xml from '../../xml/saint_target_10_to_20.xml';
 
 export type TSaintBot = {
     id: string;
@@ -44,6 +45,22 @@ export const SAINT_BOTS: TSaintBot[] = [
         ],
         notes: 'Tick momentum has no proven edge on synthetic indices, and scalping multiplies the payout cost. Demo only until you have 100+ trades of results.',
         xml: saint_scalper_xml,
+    },
+    {
+        id: 'saint-target-double',
+        name: 'SAINT Target — Double Up (10 → 20)',
+        market: 'Volatility 100 (1s)',
+        contract: 'Rise · 5 ticks',
+        description:
+            'Bold-play target bot. Stakes only what is needed to reach the 20 USD target (the whole balance at first, then smaller top-ups), and stops the moment the target is hit or the balance is gone.',
+        risk: [
+            'Target: balance 20 USD (edit the target block)',
+            'Stake = amount needed to reach target, capped at balance',
+            'About 45% chance of success, about 55% chance of losing the whole balance',
+            'Stops at target or when balance is below 0.35 USD',
+        ],
+        notes: 'No bot can guarantee this. Bold play is the best possible approach for a fixed target, but it is a coin flip with a small house edge. Use a Demo account first; only risk money you can afford to lose, never rent money.',
+        xml: saint_target_xml,
     },
     {
         id: 'ascend-primer',

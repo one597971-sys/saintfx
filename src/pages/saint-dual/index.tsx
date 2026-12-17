@@ -1,0 +1,104 @@
+import React from 'react';
+import { api_base } from '@/external/bot-skeleton/services/api/api-base';
+import { isDemoAccount } from '@/utils/account-helpers';
+import { MARKETS } from '../saint-scanner/scanner-engine';
+import { DUAL_DEFAULTS, DualBot } from './dual-engine';
+import '../saint-scanner/saint-scanner.scss';
+
+const SaintDual = () => {
+    const [cfg, setCfg] = React.useState({ ...DUAL_DEFAULTS });
+    const [st, setSt] = React.useState<any>({ runs: 0, wins: 0, losses: 0, pnl: 0, running: false, stake: DUAL_DEFAULTS.stake, step: 0 });
+    const [logs, setLogs] = React.useState<any[]>([]);
+    const [realOk, setRealOk] = React.useState(false);
+    const [msg, setMsg] = React.useState('');
+    const bot = React.useRef<any>(null);
+    React.useEffect(() => () => bot.current?.stop('Closed'), []);
+    const set = (k: string, v: any) => setCfg(c => ({ ...c, [k]: v }));
+
+    const start = () => {
+        setMsg('');
+        const acc: any = api_base.account_info || {};
+        if (!api_base.is_authorized || !acc.loginid) return setMsg('Log in first (a Demo account is recommended), then press Start.');
+        if (!isDemoAccount(acc.loginid) && !realOk) return setMsg('This is a REAL account. Tick the confirmation box, or switch to Demo.');
+        setLogs([]);
+        bot.current = new DualBot({
+            cfg,
+            getApi: () => api_base,
+            getAccount: () => api_base.account_info || {},
+            onUpdate: (s: any) => setSt(s),
+            onLog: (l: any) => setLogs(p => [l, ...p].slice(0, 80)),
+        });
+        bot.current.start();
+    };
+
+    const fields: any[] = [
+        ['stake', 'Stake (same for both)', 0.35, 0.01],
+        ['maxRuns', 'Max runs', 1, 1],
+        ['sessionTakeProfit', 'Session take profit', 0.5, 0.5],
+        ['sessionStopLoss', 'Session stop loss', 0.5, 0.5],
+        ...(cfg.martingale
+            ? [
+                  ['martingaleFactor', 'Stake multiplier after a losing run', 1.1, 0.1],
+                  ['martingaleMaxSteps', 'Max losing runs in a row', 1, 1],
+                  ['martingaleMaxStake', 'Max stake per side', 0.35, 0.5],
+              ]
+            : []),
+    ];
+
+    return (
+        <section className='saint-scanner' aria-labelledby='saint-dual-title'>
+            <h2 className='saint-scanner__title' id='saint-dual-title'>SAINT DUAL</h2>
+            <p className='saint-scanner__sub'>
+                Buys Digit Over 5 and Digit Under 4 on the same tick, same stake each. Over 5 wins on 6-9, Under 4 wins
+                on 0-3. Digits 4 and 5 lose both.
+            </p>
+            <p className='saint-scanner__warn' role='note'>
+                About 80% of runs win a small net amount; about 20% (a 4 or 5) lose both stakes. After the payout cost
+                the average result is slightly negative. Use a Demo account first.
+            </p>
+            <div className='saint-scanner__panel'>
+                <label className='saint-scanner__field'>
+                    <span>Market</span>
+                    <select disabled={st.running} value={cfg.symbol} onChange={e => set('symbol', e.target.value)}>
+                        {MARKETS.map(m => (<option key={m.id} value={m.id}>{m.name}</option>))}
+                    </select>
+                </label>
+                <div className='saint-scanner__grid'>
+                    {fields.map(([k, label, min, step]) => (
+                        <label key={k} className='saint-scanner__field'>
+                            <span>{label}</span>
+                            <input type='number' min={min} step={step} disabled={st.running} value={(cfg as any)[k]} onChange={e => set(k, Number(e.target.value))} />
+                        </label>
+                    ))}
+                </div>
+                <label className='saint-scanner__chk'>
+                    <input type='checkbox' disabled={st.running} checked={cfg.martingale} onChange={e => set('martingale', e.target.checked)} />
+                    Martingale: raise the stake after a net-losing run, reset after a win
+                </label>
+                <label className='saint-scanner__chk'>
+                    <input type='checkbox' checked={realOk} onChange={e => setRealOk(e.target.checked)} />
+                    I understand and accept the risk if I run this on a REAL account
+                </label>
+                <div className='saint-scanner__actions'>
+                    {!st.running ? (
+                        <button type='button' className='saint-scanner__btn' onClick={start}>Start</button>
+                    ) : (
+                        <button type='button' className='saint-scanner__btn saint-scanner__btn--stop' onClick={() => bot.current?.stop()}>Stop</button>
+                    )}
+                    <span className='saint-scanner__stats' aria-live='polite'>
+                        Runs {st.runs} · Net wins {st.wins} · Net losses {st.losses} · Session {Number(st.pnl).toFixed(2)} · Next stake {Number(st.stake).toFixed(2)} each
+                    </span>
+                </div>
+                {msg && <div className='saint-scanner__err' role='alert'>{msg}</div>}
+                {st.stopReason && !st.running && <div className='saint-scanner__err' role='status'>{st.stopReason}</div>}
+            </div>
+            <h3 className='saint-scanner__h3'>Activity</h3>
+            <ul className='saint-scanner__log' aria-live='polite'>
+                {logs.map((l, i) => (<li key={i} className={`lvl-${l.level}`}><time>{l.t}</time> {l.msg}</li>))}
+                {!logs.length && <li>No activity yet.</li>}
+            </ul>
+        </section>
+    );
+};
+
+export default SaintDual;

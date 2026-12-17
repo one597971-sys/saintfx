@@ -12,7 +12,7 @@
     &__fs { border: 0; padding: 0; margin: 0; display: flex; gap: 1.6rem; flex-wrap: wrap; legend { font-weight: 700; margin-bottom: 0.4rem; } }
     &__chk { display: inline-flex; align-items: center; gap: 0.6rem; input { width: 1.8rem; height: 1.8rem; } }
     &__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
-    &__field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 1.3rem; input { padding: 0.8rem; font-size: 1.6rem; border-radius: 0.6rem; border: 1px solid rgba(0,0,0,0.3); background: var(--general-main-1, #fff); color: inherit; } }
+    &__field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 1.3rem; input, select { padding: 0.8rem; font-size: 1.6rem; border-radius: 0.6rem; border: 1px solid rgba(0,0,0,0.3); background: var(--general-main-1, #fff); color: inherit; } }
     &__actions { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
     &__btn { background: #f5c518; color: #000; font-weight: 700; border: 0; border-radius: 0.8rem; padding: 1.1rem 2.4rem; font-size: 1.6rem; cursor: pointer; min-height: 4.4rem; &--stop { background: #d33; color: #fff; } }
     &__stats { font-weight: 600; }

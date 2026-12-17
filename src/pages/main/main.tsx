@@ -42,6 +42,7 @@ import ChartModal from '../chart/chart-modal';
 import Dashboard from '../dashboard';
 import SaintBots from '../saint-bots';
 import SaintScanner from '../saint-scanner';
+import SaintDual from '../saint-dual';
 import ChartSwitcher from '../chart/chart-switcher';
 import RunStrategy from '../dashboard/run-strategy';
 import './main.scss';
@@ -99,7 +100,7 @@ const AppWrapper = observer(() => {
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
     }, [postAnalysisSymbol]);
-    const hash = ['dashboard', 'bot_builder', 'chart', 'analysis', 'saint_bots', 'saint_scanner'];
+    const hash = ['dashboard', 'bot_builder', 'chart', 'analysis', 'saint_bots', 'saint_scanner', 'saint_dual'];
     const { isDesktop } = useDevice();
     const location = useLocation();
     const navigate = useNavigate();
@@ -499,6 +500,21 @@ const AppWrapper = observer(() => {
                                 id='id-saint-scanner'
                             >
                                 {active_tab === DBOT_TABS.SAINT_SCANNER && <SaintScanner />}
+                            </div>
+                            <div
+                                label={
+                                    <>
+                                        <LabelPairedChartLineCaptionRegularIcon
+                                            height='24px'
+                                            width='24px'
+                                            fill='var(--text-general)'
+                                        />
+                                        <Localize i18n_default_text='Dual' />
+                                    </>
+                                }
+                                id='id-saint-dual'
+                            >
+                                {active_tab === DBOT_TABS.SAINT_DUAL && <SaintDual />}
                             </div>
                         </Tabs>
                         {!isDesktop && right_tab_shadow && <span className='tabs-shadow tabs-shadow--right' />}{' '}

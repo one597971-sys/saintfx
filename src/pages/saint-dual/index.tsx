@@ -33,6 +33,13 @@ const SaintDual = () => {
 
     const fields: any[] = [
         ['stake', 'Stake (same for both)', 0.35, 0.01],
+        ...(cfg.mode === 'scan'
+            ? [
+                  ['runsPerHit', 'Runs to take after a good market is found', 1, 1],
+                  ['strictness', 'Strictness (lower = rarer 4s/5s needed)', 0.1, 0.05],
+                  ['quietTicks', 'No 4 or 5 in the last N ticks', 1, 1],
+              ]
+            : []),
         ['maxRuns', 'Max runs', 1, 1],
         ['sessionTakeProfit', 'Session take profit', 0.5, 0.5],
         ['sessionStopLoss', 'Session stop loss', 0.5, 0.5],
@@ -49,7 +56,7 @@ const SaintDual = () => {
         <section className='saint-scanner' aria-labelledby='saint-dual-title'>
             <h2 className='saint-scanner__title' id='saint-dual-title'>SAINT DUAL</h2>
             <p className='saint-scanner__sub'>
-                Buys Digit Over 5 and Digit Under 4 on the same tick, same stake each. Over 5 wins on 6-9, Under 4 wins
+                Scans all 13 volatility markets for the ones where 4 and 5 (the digits that lose both sides) are scarce in the last 30 ticks, then buys Digit Over 5 and Digit Under 4 on the same tick, same stake each. Over 5 wins on 6-9, Under 4 wins
                 on 0-3. Digits 4 and 5 lose both.
             </p>
             <p className='saint-scanner__warn' role='note'>
@@ -58,11 +65,20 @@ const SaintDual = () => {
             </p>
             <div className='saint-scanner__panel'>
                 <label className='saint-scanner__field'>
-                    <span>Market</span>
-                    <select disabled={st.running} value={cfg.symbol} onChange={e => set('symbol', e.target.value)}>
-                        {MARKETS.map(m => (<option key={m.id} value={m.id}>{m.name}</option>))}
+                    <span>Mode</span>
+                    <select disabled={st.running} value={cfg.mode} onChange={e => set('mode', e.target.value)}>
+                        <option value='scan'>Scan all markets for scarce 4s and 5s (recommended)</option>
+                        <option value='single'>Trade one market I choose</option>
                     </select>
                 </label>
+                {cfg.mode === 'single' && (
+                    <label className='saint-scanner__field'>
+                        <span>Market</span>
+                        <select disabled={st.running} value={cfg.symbol} onChange={e => set('symbol', e.target.value)}>
+                            {MARKETS.map(m => (<option key={m.id} value={m.id}>{m.name}</option>))}
+                        </select>
+                    </label>
+                )}
                 <div className='saint-scanner__grid'>
                     {fields.map(([k, label, min, step]) => (
                         <label key={k} className='saint-scanner__field'>
@@ -92,6 +108,31 @@ const SaintDual = () => {
                 {msg && <div className='saint-scanner__err' role='alert'>{msg}</div>}
                 {st.stopReason && !st.running && <div className='saint-scanner__err' role='status'>{st.stopReason}</div>}
             </div>
+            {cfg.mode === 'scan' && (
+                <div className='saint-scanner__table' role='region' aria-label='Market scan' tabIndex={0}>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope='col'>Market</th>
+                                <th scope='col'>Last 10 digits</th>
+                                <th scope='col'>4s + 5s in 30</th>
+                                <th scope='col'>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {(st.markets || []).map((m: any) => (
+                                <tr key={m.id} className={m.status === 'SIGNAL' ? 'is-signal' : ''}>
+                                    <th scope='row'>{m.name}</th>
+                                    <td className='mono'>{m.digits.join(' ')}</td>
+                                    <td>{m.ev?.ready ? `${m.ev.c45} (normal ${m.ev.expected.toFixed(0)})` : '-'}</td>
+                                    <td>{m.status}</td>
+                                </tr>
+                            ))}
+                            {!(st.markets || []).length && <tr><td colSpan={4}>Press Start to load live markets.</td></tr>}
+                        </tbody>
+                    </table>
+                </div>
+            )}
             <h3 className='saint-scanner__h3'>Activity</h3>
             <ul className='saint-scanner__log' aria-live='polite'>
                 {logs.map((l, i) => (<li key={i} className={`lvl-${l.level}`}><time>{l.t}</time> {l.msg}</li>))}

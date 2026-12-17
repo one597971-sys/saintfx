@@ -1,7 +1,15 @@
 /* SAINT Dual: buys Digit Over 5 and Digit Under 4 on the same market at the same moment, same stake.
  * Over 5 wins on 6,7,8,9. Under 4 wins on 0,1,2,3. Digits 4 and 5 lose both. */
 
+import { MARKETS, lastDigit } from '../saint-scanner/scanner-engine';
+
 export const DUAL_DEFAULTS = {
+    mode: 'scan', // 'scan' = watch all markets, 'single' = trade one market
+    window: 30,
+    strictness: 0.4, // digits 4 and 5 may appear at most this fraction of their expected count (6 in 30)
+    quietTicks: 5, // no 4 or 5 in the last N ticks
+    runsPerHit: 3, // runs taken after a good market is found
+    cooldownTicks: 30,
     symbol: '1HZ100V',
     stake: 1,
     maxRuns: 100,
@@ -12,6 +20,17 @@ export const DUAL_DEFAULTS = {
     martingaleMaxSteps: 3,
     martingaleMaxStake: 10,
 };
+
+export function evaluateDual(digits, cfg) {
+    if (!digits || digits.length < cfg.window) return { ready: false, ok: false, c45: null };
+    const win = digits.slice(-cfg.window);
+    const counts = new Array(10).fill(0);
+    win.forEach(d => counts[d]++);
+    const c45 = counts[4] + counts[5];
+    const expected = (cfg.window * 2) / 10;
+    const quiet = !win.slice(-cfg.quietTicks).some(d => d === 4 || d === 5);
+    return { ready: true, c45, expected, counts, quiet, ok: c45 <= Math.floor(expected * cfg.strictness) && quiet };
+}
 
 export class DualBot {
     constructor(opts) {
@@ -24,18 +43,33 @@ export class DualBot {
         this.stopped = true;
         this.curStake = this.cfg.stake;
         this.step = 0;
+        this.symbol = this.cfg.symbol;
+        this.markets = {};
+        MARKETS.forEach(m => (this.markets[m.id] = { id: m.id, name: m.name, digits: [], pip: 2, fresh: 0, status: 'waiting', blocked: false }));
+        this.busy = false;
+        this.ws = null;
+        this.lastEmit = 0;
     }
 
     log(msg, level = 'info') { this.onLog({ t: new Date().toLocaleTimeString(), msg, level }); }
-    emit() { this.onUpdate({ ...this.stats, stake: this.curStake, step: this.step }); }
+    emit() {
+        this.onUpdate({ ...this.stats, stake: this.curStake, step: this.step, markets: Object.values(this.markets).map(m => ({ ...m, digits: m.digits.slice(-10) })) });
+    }
 
     start() {
         this.stopped = false;
         this.stats.running = true;
         this.stats.stopReason = '';
-        this.log('Started on ' + this.cfg.symbol + '. Each run buys Over 5 + Under 4, stake ' + this.cfg.stake + ' each.');
-        this.emit();
-        this.loop();
+        if (this.cfg.mode === 'scan') {
+            this.log('Scanning all markets for scarce 4s and 5s. Each hit = ' + this.cfg.runsPerHit + ' run(s) of Over 5 + Under 4, stake ' + this.cfg.stake + ' each.');
+            this.connect();
+            this.emit();
+        } else {
+            this.log('Started on ' + this.cfg.symbol + '. Each run buys Over 5 + Under 4, stake ' + this.cfg.stake + ' each.');
+            this.emit();
+            this.symbol = this.cfg.symbol;
+            this.burst(this.cfg.symbol, Infinity).then(() => this.stop(this.stats.stopReason || 'Finished'));
+        }
     }
 
     stop(reason = 'Stopped by you') {
@@ -43,6 +77,60 @@ export class DualBot {
         this.stopped = true;
         this.stats.running = false;
         this.stats.stopReason = reason;
+        try { this.ws && this.ws.close(); } catch (e) { /* ignore */ }
+        this.ws = null;
+        this.emit();
+    }
+
+    connect() {
+        if (this.stopped) return;
+        const ws = new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');
+        this.ws = ws;
+        ws.onopen = () => MARKETS.forEach(m => ws.send(JSON.stringify({ ticks_history: m.id, count: this.cfg.window, end: 'latest', style: 'ticks', subscribe: 1 })));
+        ws.onmessage = ev => {
+            let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+            if (d.error) return;
+            let st;
+            if (d.msg_type === 'history' && d.echo_req && d.echo_req.ticks_history) {
+                st = this.markets[d.echo_req.ticks_history]; if (!st) return;
+                st.pip = d.pip_size != null ? d.pip_size : st.pip;
+                st.digits = (d.history.prices || []).map(x => lastDigit(x, st.pip)).slice(-this.cfg.window);
+                st.fresh = this.cfg.cooldownTicks;
+            } else if (d.msg_type === 'tick' && d.tick) {
+                st = this.markets[d.tick.symbol]; if (!st) return;
+                if (d.tick.pip_size != null) st.pip = d.tick.pip_size;
+                st.digits.push(lastDigit(d.tick.quote, st.pip));
+                if (st.digits.length > this.cfg.window) st.digits.shift();
+                st.fresh++;
+            } else return;
+            this.afterTick(st);
+        };
+        ws.onclose = () => { if (!this.stopped) { this.log('Market data dropped. Reconnecting...', 'warn'); setTimeout(() => this.connect(), 1500); } };
+        ws.onerror = () => { try { ws.close(); } catch (e) { /* ignore */ } };
+    }
+
+    afterTick(st) {
+        const ev = evaluateDual(st.digits, this.cfg);
+        st.ev = ev;
+        if (!ev.ready) st.status = 'collecting ticks';
+        else if (st.blocked) st.status = 'unavailable';
+        else if (st.fresh < this.cfg.cooldownTicks) st.status = 'cooling down';
+        else st.status = ev.ok ? 'SIGNAL' : 'watching';
+        if (ev.ready && ev.ok && !st.blocked && st.fresh >= this.cfg.cooldownTicks && !this.busy && !this.stopped) this.fire(st);
+        const now = Date.now();
+        if (now - this.lastEmit > 250) { this.lastEmit = now; this.emit(); }
+    }
+
+    async fire(st) {
+        this.busy = true;
+        this.symbol = st.id;
+        this.log('GOOD MARKET: ' + st.name + ' - only ' + st.ev.c45 + ' fours/fives in the last ' + this.cfg.window + ' ticks (normal is ' + st.ev.expected.toFixed(0) + '). Taking ' + this.cfg.runsPerHit + ' run(s).', 'good');
+        this.stats.burst = st.name;
+        this.emit();
+        await this.burst(st.id, Math.max(1, Math.floor(this.cfg.runsPerHit)));
+        st.fresh = 0;
+        this.stats.burst = null;
+        this.busy = false;
         this.emit();
     }
 
@@ -60,7 +148,7 @@ export class DualBot {
             buy: '1', price: stake,
             parameters: {
                 amount: stake, basis: 'stake', contract_type: type, currency: acc.currency || 'USD',
-                duration: 1, duration_unit: 't', underlying_symbol: this.cfg.symbol, barrier: barrier,
+                duration: 1, duration_unit: 't', underlying_symbol: this.symbol, barrier: barrier,
             },
         };
     }
@@ -98,8 +186,9 @@ export class DualBot {
         this.curStake = Math.min(c.martingaleMaxStake, Math.round(c.stake * Math.pow(c.martingaleFactor, this.step) * 100) / 100);
     }
 
-    async loop() {
-        while (!this.stopped) {
+    async burst(symbol, runs) {
+        this.symbol = symbol;
+        for (let i = 0; i < runs && !this.stopped; i++) {
             const lim = this.limit();
             if (lim) { this.stop(lim); break; }
             const api = this.getApi();
@@ -127,10 +216,9 @@ export class DualBot {
             this.stats.pnl += net;
             const netWin = net > 0;
             if (netWin) this.stats.wins++; else this.stats.losses++;
-            this.log((netWin ? 'WIN ' : 'LOSS ') + (net >= 0 ? '+' : '') + net.toFixed(2) + ' (Over 5 ' + po.toFixed(2) + ', Under 4 ' + pu.toFixed(2) + ') | session ' + this.stats.pnl.toFixed(2), netWin ? 'good' : 'error');
+            this.log((netWin ? 'WIN ' : 'LOSS ') + symbol + ' ' + (net >= 0 ? '+' : '') + net.toFixed(2) + ' (Over 5 ' + po.toFixed(2) + ', Under 4 ' + pu.toFixed(2) + ') | session ' + this.stats.pnl.toFixed(2), netWin ? 'good' : 'error');
             this.nextStake(netWin);
             this.emit();
         }
-        this.emit();
     }
 }

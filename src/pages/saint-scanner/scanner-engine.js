@@ -28,6 +28,10 @@ export const DEFAULTS = {
     sessionTakeProfit: 5,
     sessionStopLoss: 5,
     maxTrades: 60,
+    martingale: false,
+    martingaleFactor: 2.1, // stake multiplier after each loss
+    martingaleMaxSteps: 3, // after this many losses in a row, drop back to the base stake
+    martingaleMaxStake: 10, // hard cap on any single stake
 };
 
 /**
@@ -78,6 +82,8 @@ export class Scanner {
         this.timer = null;
         this.stopped = true;
         this.lastEmit = 0;
+        this.lossStep = 0;
+        this.curStake = this.cfg.stake;
     }
 
     log(msg, level = 'info') {
@@ -197,6 +203,23 @@ export class Scanner {
         this.emit(true);
     }
 
+    nextStake(win) {
+        const c = this.cfg;
+        if (!c.martingale || win) {
+            this.lossStep = 0;
+            this.curStake = c.stake;
+            return;
+        }
+        this.lossStep++;
+        if (this.lossStep > c.martingaleMaxSteps) {
+            this.log('Martingale limit (' + c.martingaleMaxSteps + ' losses in a row) - back to base stake.', 'warn');
+            this.lossStep = 0;
+            this.curStake = c.stake;
+            return;
+        }
+        this.curStake = Math.min(c.martingaleMaxStake, Math.round(c.stake * Math.pow(c.martingaleFactor, this.lossStep) * 100) / 100);
+    }
+
     async trade(st, c) {
         const api = this.getApi();
         const acc = this.getAccount();
@@ -204,11 +227,12 @@ export class Scanner {
             this.stop('Not logged in. Log in (Demo account recommended) and start again.');
             return 'error';
         }
+        const stake = this.curStake;
         const req = {
             buy: '1',
-            price: this.cfg.stake,
+            price: stake,
             parameters: {
-                amount: this.cfg.stake, basis: 'stake', contract_type: c.type, currency: acc.currency || 'USD',
+                amount: stake, basis: 'stake', contract_type: c.type, currency: acc.currency || 'USD',
                 duration: 1, duration_unit: 't', underlying_symbol: st.id, barrier: c.barrier,
             },
         };
@@ -224,7 +248,7 @@ export class Scanner {
             return 'error';
         }
         this.stats.trades++;
-        this.log('Bought ' + c.label + ' on ' + st.name + ' (stake ' + this.cfg.stake + ')');
+        this.log('Bought ' + c.label + ' on ' + st.name + ' (stake ' + stake + (this.lossStep ? ', martingale step ' + this.lossStep : '') + ')');
         for (let k = 0; k < 20; k++) {
             await new Promise(r => setTimeout(r, k === 0 ? 900 : 500));
             try {
@@ -236,6 +260,7 @@ export class Scanner {
                     const win = profit > 0;
                     if (win) this.stats.wins++; else this.stats.losses++;
                     this.log((win ? 'WIN +' : 'LOSS ') + profit.toFixed(2) + ' on ' + st.name + ' | session ' + this.stats.pnl.toFixed(2), win ? 'good' : 'error');
+                    this.nextStake(win);
                     this.emit(true);
                     return win ? 'win' : 'loss';
                 }

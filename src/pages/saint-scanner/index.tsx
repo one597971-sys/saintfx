@@ -81,6 +81,13 @@ const SaintScanner = () => {
                         ['sessionTakeProfit', 'Session take profit', 0.5, 0.5],
                         ['sessionStopLoss', 'Session stop loss', 0.5, 0.5],
                         ['maxTrades', 'Max trades per session', 1, 1],
+                        ...(cfg.martingale
+                            ? [
+                                  ['martingaleFactor', 'Martingale: stake multiplier after a loss', 1.1, 0.1],
+                                  ['martingaleMaxSteps', 'Martingale: max losses in a row', 1, 1],
+                                  ['martingaleMaxStake', 'Martingale: max single stake', 0.35, 0.5],
+                              ]
+                            : []),
                     ].map(([k, label, min, step]: any) => (
                         <label key={k} className='saint-scanner__field'>
                             <span>{label}</span>
@@ -104,6 +111,21 @@ const SaintScanner = () => {
                     />
                     End the run early if a trade loses
                 </label>
+                <label className='saint-scanner__chk'>
+                    <input
+                        type='checkbox'
+                        disabled={running}
+                        checked={cfg.martingale}
+                        onChange={e => set('martingale', e.target.checked)}
+                    />
+                    Martingale: raise the stake after each loss, reset after a win
+                </label>
+                {cfg.martingale && (
+                    <p className='saint-scanner__warn' role='note'>
+                        Martingale does not improve the odds. It wins small often and loses big rarely, and a losing
+                        streak can hit your stake cap and stop loss fast. Keep the steps low.
+                    </p>
+                )}
                 <label className='saint-scanner__chk'>
                     <input type='checkbox' checked={realOk} onChange={e => setRealOk(e.target.checked)} />
                     I understand and accept the risk if I run this on a REAL account

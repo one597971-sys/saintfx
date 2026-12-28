@@ -35,8 +35,16 @@ const SaintScalp = () => {
     const s = snap.stats;
     const fields: any[] = [
         ['stake', 'Stake', 1, 0.5],
-        ['takeProfitPct', 'Take profit (% of stake) - 50 = half the stake', 10, 5],
-        ['stopLossPct', 'Stop loss (% of stake)', 10, 5],
+        ...(cfg.targetMode === 'pips'
+            ? [
+                  ['takeProfitPips', 'Take profit (pips)', 0.5, 0.5],
+                  ['stopLossPips', 'Stop loss (pips)', 0.5, 0.5],
+              ]
+            : [
+                  ['takeProfitPct', 'Take profit (% of stake) - 50 = half the stake', 10, 5],
+                  ['stopLossPct', 'Stop loss (% of stake)', 10, 5],
+              ]),
+        ...(cfg.entryMode === 'trend' ? [['minTrend', 'Minimum trend strength (higher = only strong trends)', 0.2, 0.2]] : []),
         ['multiplier', 'Multiplier (nearest available is used)', 5, 5],
         ['maxHoldMinutes', 'Force close after (minutes)', 1, 1],
         ['cooldownCandles', 'Pause per market after a trade (candles)', 0, 1],
@@ -50,13 +58,15 @@ const SaintScalp = () => {
         <section className='saint-scanner' aria-labelledby='saint-scalp-title'>
             <h2 className='saint-scanner__title' id='saint-scalp-title'>SAINT SCALP</h2>
             <p className='saint-scanner__sub'>
-                Scalps forex, gold, silver, crypto and stock indices with multiplier contracts. Signal: 5/13 EMA cross
-                in the direction of the 50 EMA on closed 1-minute candles. Every trade closes itself when profit reaches
-                the take-profit you set (default: half the stake).
+                Scalps forex, gold, silver, crypto and stock indices with multiplier contracts. Entry: Trend mode ranks all selected
+                markets by trend strength (20 vs 50 EMA, in ATRs) on closed 1-minute candles and trades the strongest
+                one with the trend; Signal mode uses a 5/13 EMA cross. Every trade closes itself at the take profit you
+                set, in pips or as a % of the stake.
             </p>
             <p className='saint-scanner__warn' role='note'>
-                Take profit and stop loss are both a % of stake, so with the default 50/50 you need to win more than
-                half your trades after costs just to break even. No signal guarantees that. Forex and indices close at
+                Small pip targets with equal stop loss need a win rate above 50% to break even, and Deriv's multiplier
+                commission and the spread eat a larger share of a small target. Gold, crypto and indices use their own
+                unit as one pip (gold 0.10, silver 0.01, BTC 1, ETH 0.10, indices 1 point). No signal guarantees that. Forex and indices close at
                 weekends and outside market hours. Use a Demo account first.
             </p>
             <div className='saint-scanner__panel'>
@@ -70,6 +80,20 @@ const SaintScalp = () => {
                     ))}
                 </fieldset>
                 <div className='saint-scanner__grid'>
+                    <label className='saint-scanner__field'>
+                        <span>Entry</span>
+                        <select disabled={s.running} value={cfg.entryMode} onChange={e => set('entryMode', e.target.value)}>
+                            <option value='trend'>Trend: enter with the strongest trend</option>
+                            <option value='cross'>Signal: 5/13 EMA cross</option>
+                        </select>
+                    </label>
+                    <label className='saint-scanner__field'>
+                        <span>Target measured in</span>
+                        <select disabled={s.running} value={cfg.targetMode} onChange={e => set('targetMode', e.target.value)}>
+                            <option value='pips'>Pips</option>
+                            <option value='percent'>% of stake (50 = half the stake)</option>
+                        </select>
+                    </label>
                     {fields.map(([k, label, min, step]) => (
                         <label key={k} className='saint-scanner__field'>
                             <span>{label}</span>

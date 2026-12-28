@@ -2,18 +2,24 @@
  * Signal = EMA 5/13 cross in the direction of EMA 50 on closed 1-minute candles.
  * Every trade carries a server-side take profit of exactly 50% of the stake, plus a stop loss. */
 
+/* pip = price size of one pip (forex 0.0001, JPY pairs 0.01); for gold/silver/crypto/indices one "pip" is the unit below. */
 export const SCALP_MARKETS = [
-    ['frxEURUSD', 'EUR/USD'], ['frxGBPUSD', 'GBP/USD'], ['frxUSDJPY', 'USD/JPY'], ['frxAUDUSD', 'AUD/USD'],
-    ['frxUSDCAD', 'USD/CAD'], ['frxEURJPY', 'EUR/JPY'], ['frxGBPJPY', 'GBP/JPY'],
-    ['frxXAUUSD', 'Gold / USD'], ['frxXAGUSD', 'Silver / USD'],
-    ['cryBTCUSD', 'Bitcoin / USD'], ['cryETHUSD', 'Ethereum / USD'],
-    ['OTC_SPC', 'US 500'], ['OTC_NDX', 'US Tech 100'], ['OTC_DJI', 'Wall Street 30'],
-].map(([id, name]) => ({ id, name }));
+    ['frxEURUSD', 'EUR/USD', 0.0001], ['frxGBPUSD', 'GBP/USD', 0.0001], ['frxUSDJPY', 'USD/JPY', 0.01],
+    ['frxAUDUSD', 'AUD/USD', 0.0001], ['frxUSDCAD', 'USD/CAD', 0.0001], ['frxEURJPY', 'EUR/JPY', 0.01],
+    ['frxGBPJPY', 'GBP/JPY', 0.01], ['frxXAUUSD', 'Gold / USD', 0.1], ['frxXAGUSD', 'Silver / USD', 0.01],
+    ['cryBTCUSD', 'Bitcoin / USD', 1], ['cryETHUSD', 'Ethereum / USD', 0.1],
+    ['OTC_SPC', 'US 500', 1], ['OTC_NDX', 'US Tech 100', 1], ['OTC_DJI', 'Wall Street 30', 1],
+].map(([id, name, pip]) => ({ id, name, pip }));
 
 export const SCALP_DEFAULTS = {
     symbols: ['frxEURUSD', 'frxGBPUSD', 'frxUSDJPY', 'frxXAUUSD', 'cryBTCUSD'],
     granularity: 60,
     stake: 1,
+    entryMode: 'trend', // 'trend' = enter with the strongest trend, 'cross' = EMA cross signal
+    targetMode: 'pips', // 'pips' or 'percent' (of stake)
+    takeProfitPips: 5,
+    stopLossPips: 5,
+    minTrend: 1.0, // minimum trend strength (EMA20-EMA50 distance in ATRs)
     takeProfitPct: 50, // close when profit = this % of stake (default: half the stake)
     stopLossPct: 50, // stop loss as % of stake
     multiplier: 100, // nearest available multiplier is used per market
@@ -35,6 +41,24 @@ export function ema(values, n) {
         out.push(prev);
     });
     return out;
+}
+
+/** Trend strength on closed closes. Returns {dir:'MULTUP'|'MULTDOWN'|null, score}. score = |EMA20-EMA50| in ATRs. */
+export function trend(closes, cfg = SCALP_DEFAULTS) {
+    const n = closes.length;
+    if (n < 60) return { dir: null, score: 0 };
+    const e20 = ema(closes, 20), e50 = ema(closes, 50);
+    let atr = 0;
+    for (let i = n - 14; i < n; i++) atr += Math.abs(closes[i] - closes[i - 1]);
+    atr /= 14;
+    if (!atr) return { dir: null, score: 0 };
+    const i = n - 1;
+    const strength = (e20[i] - e50[i]) / atr;
+    const slope = (e20[i] - e20[i - 5]) / atr;
+    const score = Math.abs(strength);
+    if (strength > 0 && slope > 0 && closes[i] > e20[i]) return { dir: 'MULTUP', score };
+    if (strength < 0 && slope < 0 && closes[i] < e20[i]) return { dir: 'MULTDOWN', score };
+    return { dir: null, score };
 }
 
 /** closes = closed candle closes (oldest first). Signal only on the LAST closed bar. */
@@ -79,7 +103,7 @@ export class ScalpBot {
         this.stopped = false;
         this.stats.running = true;
         this.stats.stopReason = '';
-        this.log('Scalp started on ' + this.cfg.symbols.length + ' market(s). Take profit = ' + this.cfg.takeProfitPct + '% of stake.');
+        this.log('Scalp started (' + this.cfg.entryMode + ' mode, target in ' + this.cfg.targetMode + ') on ' + this.cfg.symbols.length + ' market(s). Take profit = ' + this.cfg.takeProfitPct + '% of stake.');
         this.connect();
         this.emit(true);
     }
@@ -89,6 +113,7 @@ export class ScalpBot {
         this.stopped = true;
         this.stats.running = false;
         this.stats.stopReason = reason;
+        clearTimeout(this.scanTimer);
         try { this.ws && this.ws.close(); } catch (e) { /* ignore */ }
         this.ws = null;
         this.emit(true);
@@ -154,10 +179,31 @@ export class ScalpBot {
 
     onBar(st) {
         if (st.cooldown > 0) st.cooldown--;
+        if (this.cfg.entryMode === 'trend') {
+            clearTimeout(this.scanTimer);
+            this.scanTimer = setTimeout(() => this.scanTrend(), 1500); // let all markets finish their candle, then rank
+            return;
+        }
         if (st.blocked || this.stats.busy || this.stopped || st.cooldown > 0 || !st.multiplier) return;
         const sig = signal(st.closes, this.cfg);
         st.status = sig ? 'SIGNAL ' + (sig === 'MULTUP' ? 'BUY' : 'SELL') : 'watching';
         if (sig) this.trade(st, sig);
+    }
+
+    scanTrend() {
+        let best = null;
+        Object.values(this.m).forEach(st => {
+            if (st.blocked || !st.multiplier) return;
+            const t = trend(st.closes, this.cfg);
+            st.trend = t;
+            st.status = t.dir ? (t.dir === 'MULTUP' ? 'uptrend ' : 'downtrend ') + t.score.toFixed(1) : 'no trend ' + t.score.toFixed(1);
+            if (t.dir && t.score >= this.cfg.minTrend && st.cooldown <= 0 && (!best || t.score > best.t.score)) best = { st, t };
+        });
+        this.emit(true);
+        if (best && !this.stats.busy && !this.stopped) {
+            best.st.status = 'SIGNAL ' + (best.t.dir === 'MULTUP' ? 'BUY' : 'SELL');
+            this.trade(best.st, best.t.dir);
+        }
     }
 
     async trade(st, type) {
@@ -167,8 +213,21 @@ export class ScalpBot {
         if (!api || !api.api || !api.is_authorized) { this.stop('Not logged in.'); return; }
         this.stats.busy = true;
         const c = this.cfg;
-        const tp = Math.round(c.stake * c.takeProfitPct) / 100;
-        const sl = Math.round(c.stake * c.stopLossPct) / 100;
+        let tp, sl;
+        if (c.targetMode === 'pips') {
+            const meta = SCALP_MARKETS.find(x => x.id === st.id);
+            const price = st.last;
+            const toAmt = pips => Math.round(c.stake * st.multiplier * (pips * meta.pip / price) * 100) / 100;
+            tp = toAmt(c.takeProfitPips);
+            sl = Math.min(c.stake, toAmt(c.stopLossPips));
+            if (tp < 0.01 || sl < 0.01) {
+                this.log('Pip target too small for a ' + c.stake + ' stake at x' + st.multiplier + ' (take profit ' + tp + '). Raise pips, stake or multiplier.', 'error');
+                this.stats.busy = false; st.cooldown = c.cooldownCandles; return;
+            }
+        } else {
+            tp = Math.round(c.stake * c.takeProfitPct) / 100;
+            sl = Math.round(c.stake * c.stopLossPct) / 100;
+        }
         const req = {
             buy: '1', price: c.stake,
             parameters: {
@@ -177,7 +236,7 @@ export class ScalpBot {
                 limit_order: { take_profit: tp, stop_loss: sl },
             },
         };
-        this.log('SIGNAL ' + (type === 'MULTUP' ? 'BUY' : 'SELL') + ' on ' + st.name + ' (x' + st.multiplier + '). Take profit +' + tp + ', stop loss -' + sl + '.', 'good');
+        this.log('SIGNAL ' + (type === 'MULTUP' ? 'BUY' : 'SELL') + ' on ' + st.name + ' (x' + st.multiplier + '). Take profit +' + tp + (c.targetMode === 'pips' ? ' (' + c.takeProfitPips + ' pips)' : '') + ', stop loss -' + sl + '.', 'good');
         let buy;
         try {
             const r = await api.api.send(req);

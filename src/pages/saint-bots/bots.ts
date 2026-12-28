@@ -87,9 +87,10 @@ export const SAINT_BOTS: TSaintBot[] = [
         market: 'Volatility 100 (1s)',
         contract: 'Digits Over 2 / Under 7 · 1 tick',
         description:
-            'Counts the last 30 digits. Targets Over 2 when 0, 1, 2 are scarce, or Under 7 when 7, 8, 9 are scarce (whichever is rarer), waits until its side qualifies, then buys. Split martingale recovers losses over 3 winning runs.',
+            'Counts the last 30 digits. If odd digits dominate the last 5 ticks it targets Over 2 (the only odd losing digit is 1); if even digits dominate it targets Under 7 (the only even losing digit is 8). It buys only when that side also has scarce losing digits and the parity still matches. Split martingale recovers losses over 3 winning runs.',
         risk: [
-            'Qualifies when losing digits appear at most 3 times in 30 ticks and not in the last 5',
+            'Side by recent parity: odd majority in last 5 ticks = Over 2, even majority = Under 7',
+            'Buys when its losing digits appear at most 3 times in 30 ticks and not in the last 5',
             'Base stake 1 USD, max stake 10 USD (edit the blocks)',
             'Split martingale: loss recovered over 3 winning runs, then base stake',
             'Stops at +5 USD profit or -10 USD loss',

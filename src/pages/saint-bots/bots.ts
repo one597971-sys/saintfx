@@ -4,6 +4,7 @@ import saint_scalper_xml from '../../xml/saint_scalper_tick_momentum.xml';
 import saint_target_xml from '../../xml/saint_target_10_to_20.xml';
 import saint_dual_xml from '../../xml/saint_dual_alternating.xml';
 import saint_ou_scan_xml from '../../xml/saint_overunder_scan30.xml';
+import saint_any_xml from '../../xml/saint_any_trade_split.xml';
 
 export type TSaintBot = {
     id: string;
@@ -95,6 +96,22 @@ export const SAINT_BOTS: TSaintBot[] = [
         ],
         notes: 'Digits are random, so a quiet stretch does not make the next digit safer. A Blockly bot is locked to one market; change the market in Trade parameters. Demo first.',
         xml: saint_ou_scan_xml,
+    },
+    {
+        id: 'saint-any-trade-split',
+        name: 'SAINT Any-Trade — Split Martingale',
+        market: 'Any (default Volatility 100 (1s))',
+        contract: 'Any trade type (default Rise/Fall · 5 ticks)',
+        description:
+            'A blank-strategy bot with split martingale built in. Pick any market and trade type in Trade parameters, set the Purchase block to match, and it buys every run. A loss is recovered over 3 winning runs, then back to base stake.',
+        risk: [
+            'Base stake 1 USD, max stake 10 USD (edit the blocks)',
+            'Split martingale: recovery spread over 3 winning runs (parts)',
+            'Stops at +5 USD profit, -10 USD loss or 100 runs',
+            'No entry filter: it trades every run',
+        ],
+        notes: 'To change the trade: edit Trade parameters, then set the Purchase block (Purchase conditions) to the matching contract. For digit trades also add a prediction. Martingale does not change the odds. Demo first.',
+        xml: saint_any_xml,
     },
     {
         id: 'ascend-primer',

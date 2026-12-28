@@ -81,7 +81,13 @@ const SaintScanner = () => {
                         ['sessionTakeProfit', 'Session take profit', 0.5, 0.5],
                         ['sessionStopLoss', 'Session stop loss', 0.5, 0.5],
                         ['maxTrades', 'Max trades per session', 1, 1],
-                        ...(cfg.martingale
+                        ...(cfg.martingale && cfg.martingaleMode === 'split'
+                            ? [
+                                  ['splitParts', 'Split recovery over this many winning trades', 1, 1],
+                                  ['martingaleMaxStake', 'Martingale: max single stake', 0.35, 0.5],
+                              ]
+                            : []),
+                        ...(cfg.martingale && cfg.martingaleMode === 'classic'
                             ? [
                                   ['martingaleFactor', 'Martingale: stake multiplier after a loss', 1.1, 0.1],
                                   ['martingaleMaxSteps', 'Martingale: max losses in a row', 1, 1],
@@ -120,6 +126,15 @@ const SaintScanner = () => {
                     />
                     Martingale: raise the stake after each loss, reset after a win
                 </label>
+                {cfg.martingale && (
+                    <label className='saint-scanner__field'>
+                        <span>Martingale type</span>
+                        <select disabled={running} value={cfg.martingaleMode} onChange={e => set('martingaleMode', e.target.value)}>
+                            <option value='split'>Split: spread the loss recovery over several winning trades</option>
+                            <option value='classic'>Classic: multiply the stake after a loss</option>
+                        </select>
+                    </label>
+                )}
                 {cfg.martingale && (
                     <p className='saint-scanner__warn' role='note'>
                         Martingale does not improve the odds. It wins small often and loses big rarely, and a losing

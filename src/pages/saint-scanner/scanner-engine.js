@@ -29,6 +29,8 @@ export const DEFAULTS = {
     sessionStopLoss: 5,
     maxTrades: 60,
     martingale: false,
+    martingaleMode: 'split', // 'classic' or 'split' (spread the recovery over several winning trades)
+    splitParts: 3,
     martingaleFactor: 2.1, // stake multiplier after each loss
     martingaleMaxSteps: 3, // after this many losses in a row, drop back to the base stake
     martingaleMaxStake: 10, // hard cap on any single stake
@@ -84,6 +86,9 @@ export class Scanner {
         this.lastEmit = 0;
         this.lossStep = 0;
         this.curStake = this.cfg.stake;
+        this.owed = 0;
+        this.partsLeft = 0;
+        this.ratio = 0.4; // profit per 1 staked on a win; learned from real results
     }
 
     log(msg, level = 'info') {
@@ -203,19 +208,32 @@ export class Scanner {
         this.emit(true);
     }
 
-    nextStake(win) {
+    nextStake(win, profit) {
         const c = this.cfg;
-        if (!c.martingale || win) {
-            this.lossStep = 0;
-            this.curStake = c.stake;
+        if (!c.martingale) { this.lossStep = 0; this.curStake = c.stake; return; }
+        if (c.martingaleMode === 'split') {
+            if (win && profit > 0 && this.curStake > 0) this.ratio = Math.min(1.5, Math.max(0.1, profit / this.curStake));
+            this.owed = Math.max(0, this.owed - profit);
+            if (this.owed < 0.005) {
+                if (this.lossStep > 0) this.log('Loss recovered - back to base stake.', 'good');
+                this.owed = 0; this.partsLeft = 0; this.lossStep = 0; this.curStake = c.stake;
+                return;
+            }
+            if (!win || this.partsLeft === 0) this.partsLeft = Math.max(1, Math.floor(c.splitParts));
+            else this.partsLeft = Math.max(1, this.partsLeft - 1);
+            this.lossStep++;
+            let stake = Math.ceil((this.owed / this.partsLeft / this.ratio) * 100) / 100;
+            stake = Math.max(c.stake, stake);
+            if (stake > c.martingaleMaxStake) { stake = c.martingaleMaxStake; this.log('Recovery stake capped at ' + stake + '.', 'warn'); }
+            this.curStake = stake;
+            this.log('Recovering ' + this.owed.toFixed(2) + ' in ' + this.partsLeft + ' part(s): next stake ' + stake.toFixed(2) + '.', 'warn');
             return;
         }
+        if (win) { this.lossStep = 0; this.curStake = c.stake; return; }
         this.lossStep++;
         if (this.lossStep > c.martingaleMaxSteps) {
             this.log('Martingale limit (' + c.martingaleMaxSteps + ' losses in a row) - back to base stake.', 'warn');
-            this.lossStep = 0;
-            this.curStake = c.stake;
-            return;
+            this.lossStep = 0; this.curStake = c.stake; return;
         }
         this.curStake = Math.min(c.martingaleMaxStake, Math.round(c.stake * Math.pow(c.martingaleFactor, this.lossStep) * 100) / 100);
     }
@@ -260,7 +278,7 @@ export class Scanner {
                     const win = profit > 0;
                     if (win) this.stats.wins++; else this.stats.losses++;
                     this.log((win ? 'WIN +' : 'LOSS ') + profit.toFixed(2) + ' on ' + st.name + ' | session ' + this.stats.pnl.toFixed(2), win ? 'good' : 'error');
-                    this.nextStake(win);
+                    this.nextStake(win, profit);
                     this.emit(true);
                     return win ? 'win' : 'loss';
                 }

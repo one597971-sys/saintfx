@@ -3,6 +3,7 @@ import saint_guard_xml from '../../xml/saint_guard_digit_over.xml';
 import saint_scalper_xml from '../../xml/saint_scalper_tick_momentum.xml';
 import saint_target_xml from '../../xml/saint_target_10_to_20.xml';
 import saint_dual_xml from '../../xml/saint_dual_alternating.xml';
+import saint_ou_scan_xml from '../../xml/saint_overunder_scan30.xml';
 
 export type TSaintBot = {
     id: string;
@@ -78,6 +79,22 @@ export const SAINT_BOTS: TSaintBot[] = [
         ],
         notes: 'Single-leg: it wins 40% of runs, unlike the Dual tab which wins about 80% of runs by a small amount. Demo first. Martingale does not change the odds.',
         xml: saint_dual_xml,
+    },
+    {
+        id: 'saint-overunder-scan30',
+        name: 'SAINT Over 2 / Under 7 — 30-Tick Scanner',
+        market: 'Volatility 100 (1s)',
+        contract: 'Digits Over 2 / Under 7 · 1 tick',
+        description:
+            'Counts the last 30 digits. Targets Over 2 when 0, 1, 2 are scarce, or Under 7 when 7, 8, 9 are scarce (whichever is rarer), waits until its side qualifies, then buys. Split martingale recovers losses over 3 winning runs.',
+        risk: [
+            'Qualifies when losing digits appear at most 3 times in 30 ticks and not in the last 5',
+            'Base stake 1 USD, max stake 10 USD (edit the blocks)',
+            'Split martingale: loss recovered over 3 winning runs, then base stake',
+            'Stops at +5 USD profit or -10 USD loss',
+        ],
+        notes: 'Digits are random, so a quiet stretch does not make the next digit safer. A Blockly bot is locked to one market; change the market in Trade parameters. Demo first.',
+        xml: saint_ou_scan_xml,
     },
     {
         id: 'ascend-primer',

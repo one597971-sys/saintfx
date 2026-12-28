@@ -2,6 +2,7 @@ import ascend_primer_xml from '../../external/bot-skeleton/scratch/xml/ascend-pr
 import saint_guard_xml from '../../xml/saint_guard_digit_over.xml';
 import saint_scalper_xml from '../../xml/saint_scalper_tick_momentum.xml';
 import saint_target_xml from '../../xml/saint_target_10_to_20.xml';
+import saint_dual_xml from '../../xml/saint_dual_alternating.xml';
 
 export type TSaintBot = {
     id: string;
@@ -61,6 +62,22 @@ export const SAINT_BOTS: TSaintBot[] = [
         ],
         notes: 'No bot can guarantee this. Bold play is the best possible approach for a fixed target, but it is a coin flip with a small house edge. Use a Demo account first; only risk money you can afford to lose, never rent money.',
         xml: saint_target_xml,
+    },
+    {
+        id: 'saint-dual-alternating',
+        name: 'SAINT Dual-Lite — Over 5 / Under 4 (alternating)',
+        market: 'Volatility 100 (1s)',
+        contract: 'Digits Over 5 / Under 4 · 1 tick',
+        description:
+            'Blockly version of Dual with split martingale. A Blockly bot can buy only one contract per run, so it alternates Over 5 and Under 4 each run instead of buying both together. The Dual tab is the true simultaneous version.',
+        risk: [
+            'Base stake 1 USD, max stake 10 USD (edit the blocks)',
+            'Split martingale: a loss is recovered over 3 winning runs, then back to base stake',
+            'Stops at +5 USD profit or -10 USD loss',
+            'Each run wins about 40% of the time, so losing streaks are common',
+        ],
+        notes: 'Single-leg: it wins 40% of runs, unlike the Dual tab which wins about 80% of runs by a small amount. Demo first. Martingale does not change the odds.',
+        xml: saint_dual_xml,
     },
     {
         id: 'ascend-primer',

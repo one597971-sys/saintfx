@@ -43,7 +43,13 @@ const SaintDual = () => {
         ['maxRuns', 'Max runs', 1, 1],
         ['sessionTakeProfit', 'Session take profit', 0.5, 0.5],
         ['sessionStopLoss', 'Session stop loss', 0.5, 0.5],
-        ...(cfg.martingale
+        ...(cfg.martingale && cfg.martingaleMode === 'split'
+            ? [
+                  ['splitParts', 'Split recovery over this many winning runs', 1, 1],
+                  ['martingaleMaxStake', 'Max stake per side', 0.35, 0.5],
+              ]
+            : []),
+        ...(cfg.martingale && cfg.martingaleMode === 'classic'
             ? [
                   ['martingaleFactor', 'Stake multiplier after a losing run', 1.1, 0.1],
                   ['martingaleMaxSteps', 'Max losing runs in a row', 1, 1],
@@ -91,6 +97,23 @@ const SaintDual = () => {
                     <input type='checkbox' disabled={st.running} checked={cfg.martingale} onChange={e => set('martingale', e.target.checked)} />
                     Martingale: raise the stake after a net-losing run, reset after a win
                 </label>
+                {cfg.martingale && (
+                    <label className='saint-scanner__field'>
+                        <span>Martingale type</span>
+                        <select disabled={st.running} value={cfg.martingaleMode} onChange={e => set('martingaleMode', e.target.value)}>
+                            <option value='split'>Split: spread the loss recovery over several runs</option>
+                            <option value='classic'>Classic: multiply the stake after a loss</option>
+                        </select>
+                    </label>
+                )}
+                {cfg.martingale && cfg.martingaleMode === 'split' && (
+                    <p className='saint-scanner__warn' role='note'>
+                        After a net loss, the amount owed is split into parts. Each next run stakes just enough that one
+                        win recovers one part (plus the stake you set), until everything owed is back, then it returns
+                        to the base stake. Smaller steps than classic, but recovery takes longer and a 4 or 5 mid-recovery
+                        adds to what is owed.
+                    </p>
+                )}
                 <label className='saint-scanner__chk'>
                     <input type='checkbox' checked={realOk} onChange={e => setRealOk(e.target.checked)} />
                     I understand and accept the risk if I run this on a REAL account
@@ -102,7 +125,7 @@ const SaintDual = () => {
                         <button type='button' className='saint-scanner__btn saint-scanner__btn--stop' onClick={() => bot.current?.stop()}>Stop</button>
                     )}
                     <span className='saint-scanner__stats' aria-live='polite'>
-                        Runs {st.runs} · Net wins {st.wins} · Net losses {st.losses} · Session {Number(st.pnl).toFixed(2)} · Next stake {Number(st.stake).toFixed(2)} each
+                        Runs {st.runs} · Net wins {st.wins} · Net losses {st.losses} · Session {Number(st.pnl).toFixed(2)} · Next stake {Number(st.stake).toFixed(2)} each{st.owed > 0 ? ` · Owed ${Number(st.owed).toFixed(2)}` : ''}
                     </span>
                 </div>
                 {msg && <div className='saint-scanner__err' role='alert'>{msg}</div>}

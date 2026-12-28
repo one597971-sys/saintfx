@@ -16,6 +16,8 @@ export const DUAL_DEFAULTS = {
     sessionTakeProfit: 5,
     sessionStopLoss: 10,
     martingale: false,
+    martingaleMode: 'split', // 'classic' = multiply after a loss, 'split' = spread the recovery over several runs
+    splitParts: 3, // split martingale: recover the owed loss over this many winning runs
     martingaleFactor: 2.1, // multiplies the stake of BOTH legs after a net-losing run
     martingaleMaxSteps: 3,
     martingaleMaxStake: 10,
@@ -43,6 +45,9 @@ export class DualBot {
         this.stopped = true;
         this.curStake = this.cfg.stake;
         this.step = 0;
+        this.owed = 0; // unrecovered loss (split martingale)
+        this.partsLeft = 0;
+        this.netPerStake = 0.37; // net profit per 1 staked on a winning run; learned from real results
         this.symbol = this.cfg.symbol;
         this.markets = {};
         MARKETS.forEach(m => (this.markets[m.id] = { id: m.id, name: m.name, digits: [], pip: 2, fresh: 0, status: 'waiting', blocked: false }));
@@ -53,7 +58,7 @@ export class DualBot {
 
     log(msg, level = 'info') { this.onLog({ t: new Date().toLocaleTimeString(), msg, level }); }
     emit() {
-        this.onUpdate({ ...this.stats, stake: this.curStake, step: this.step, markets: Object.values(this.markets).map(m => ({ ...m, digits: m.digits.slice(-10) })) });
+        this.onUpdate({ ...this.stats, stake: this.curStake, step: this.step, owed: this.owed, markets: Object.values(this.markets).map(m => ({ ...m, digits: m.digits.slice(-10) })) });
     }
 
     start() {
@@ -175,9 +180,31 @@ export class DualBot {
         return null;
     }
 
-    nextStake(netWin) {
+    nextStake(netWin, net) {
         const c = this.cfg;
-        if (!c.martingale || netWin) { this.step = 0; this.curStake = c.stake; return; }
+        if (!c.martingale) { this.step = 0; this.curStake = c.stake; return; }
+        if (c.martingaleMode === 'split') {
+            if (netWin && net > 0 && this.curStake > 0) {
+                this.netPerStake = Math.min(0.6, Math.max(0.1, net / this.curStake)); // learn the real payout
+            }
+            this.owed = Math.max(0, this.owed - net); // a loss (negative net) raises what is owed
+            if (this.owed < 0.005) {
+                if (this.step > 0) this.log('Loss recovered - back to base stake.', 'good');
+                this.owed = 0; this.partsLeft = 0; this.step = 0; this.curStake = c.stake;
+                return;
+            }
+            if (!netWin || this.partsLeft === 0) this.partsLeft = Math.max(1, Math.floor(c.splitParts));
+            else this.partsLeft = Math.max(1, this.partsLeft - 1);
+            this.step++;
+            const portion = this.owed / this.partsLeft; // recover this much on the next winning run
+            let stake = Math.ceil((portion / this.netPerStake) * 100) / 100;
+            stake = Math.max(c.stake, stake);
+            if (stake > c.martingaleMaxStake) { stake = c.martingaleMaxStake; this.log('Recovery stake capped at ' + stake + '.', 'warn'); }
+            this.curStake = stake;
+            this.log('Recovering ' + this.owed.toFixed(2) + ' in ' + this.partsLeft + ' part(s): next stake ' + stake.toFixed(2) + ' each.', 'warn');
+            return;
+        }
+        if (netWin) { this.step = 0; this.curStake = c.stake; return; }
         this.step++;
         if (this.step > c.martingaleMaxSteps) {
             this.log('Martingale limit reached - back to base stake.', 'warn');
@@ -217,7 +244,7 @@ export class DualBot {
             const netWin = net > 0;
             if (netWin) this.stats.wins++; else this.stats.losses++;
             this.log((netWin ? 'WIN ' : 'LOSS ') + symbol + ' ' + (net >= 0 ? '+' : '') + net.toFixed(2) + ' (Over 5 ' + po.toFixed(2) + ', Under 4 ' + pu.toFixed(2) + ') | session ' + this.stats.pnl.toFixed(2), netWin ? 'good' : 'error');
-            this.nextStake(netWin);
+            this.nextStake(netWin, net);
             this.emit();
         }
     }

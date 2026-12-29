@@ -28,6 +28,9 @@ export const DEFAULTS = {
     sessionTakeProfit: 5,
     sessionStopLoss: 5,
     maxTrades: 60,
+    parityFilter: false, // Over only when odd digits dominate the last N ticks, Under only when even digits dominate
+    parityTicks: 5,
+    switchMarket: true, // after a run of trades, do not trade the same market again until another market has been traded
     martingale: false,
     martingaleMode: 'split', // 'classic' or 'split' (spread the recovery over several winning trades)
     splitParts: 3,
@@ -47,13 +50,18 @@ export function evaluate(digits, cfg = DEFAULTS) {
     const counts = new Array(10).fill(0);
     win.forEach(d => counts[d]++);
     const recent = win.slice(-cfg.quietTicks);
+    const pt = win.slice(-cfg.parityTicks);
+    const odd = pt.filter(d => d % 2 === 1).length;
+    const oddMajor = odd * 2 > pt.length;
+    const evenMajor = odd * 2 < pt.length;
     const signals = cfg.enabled.map(key => {
         const c = CONTRACTS[key];
         const lost = c.losers.reduce((s, d) => s + counts[d], 0);
         const expected = (w * c.losers.length) / 10;
         const ratio = lost / expected; // 1.0 = normal frequency
         const quiet = !recent.some(d => c.losers.includes(d));
-        const ok = lost <= Math.floor(expected * cfg.strictness) && quiet;
+        const parityOk = !cfg.parityFilter || (c.type === 'DIGITOVER' ? oddMajor : evenMajor);
+        const ok = lost <= Math.floor(expected * cfg.strictness) && quiet && parityOk;
         return { key, label: c.label, lost, expected, ratio, quiet, ok };
     });
     const good = signals.filter(s => s.ok).sort((a, b) => a.ratio - b.ratio);
@@ -160,7 +168,9 @@ export class Scanner {
         else if (st.blocked) st.status = 'unavailable';
         else if (st.fresh < this.cfg.cooldownTicks) st.status = 'cooling down';
         else st.status = ev.best ? 'SIGNAL ' + ev.best.label : 'watching';
-        if (ev.ready && ev.best && !st.blocked && st.fresh >= this.cfg.cooldownTicks && !this.stats.busy && !this.stopped) {
+        const repeat = this.cfg.switchMarket && this.lastTraded === st.id;
+        if (repeat && ev.best) st.status = 'switching market';
+        if (ev.ready && ev.best && !repeat && !st.blocked && st.fresh >= this.cfg.cooldownTicks && !this.stats.busy && !this.stopped) {
             this.fire(st, ev.best);
         }
         this.emit(false);
@@ -201,6 +211,7 @@ export class Scanner {
             }
         }
         st.fresh = 0; // must collect fresh ticks before this market can fire again
+        this.lastTraded = st.id; // with 'switch market' on, another market must trade before this one again
         this.stats.burst = null;
         this.stats.busy = false;
         const lim = this.limitReached();

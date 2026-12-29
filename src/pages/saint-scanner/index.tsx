@@ -121,6 +121,24 @@ const SaintScanner = () => {
                     <input
                         type='checkbox'
                         disabled={running}
+                        checked={cfg.switchMarket}
+                        onChange={e => set('switchMarket', e.target.checked)}
+                    />
+                    Switch market after each run of trades (never trade the same market twice in a row)
+                </label>
+                <label className='saint-scanner__chk'>
+                    <input
+                        type='checkbox'
+                        disabled={running}
+                        checked={cfg.parityFilter}
+                        onChange={e => set('parityFilter', e.target.checked)}
+                    />
+                    Odd/even filter: Over only when odd digits dominate the last {cfg.parityTicks} ticks, Under only when even digits dominate
+                </label>
+                <label className='saint-scanner__chk'>
+                    <input
+                        type='checkbox'
+                        disabled={running}
                         checked={cfg.martingale}
                         onChange={e => set('martingale', e.target.checked)}
                     />
